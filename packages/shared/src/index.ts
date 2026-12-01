@@ -46,6 +46,6 @@ export type * from './activities/rating.ts'
 export * from './activities/sketch.ts'
 
 /** Pure, UI-free activity logic. Used by the server (authoritative) and client (types). */
-export const activities: Record<string, ActivityDef> = { dots, picker, emoji, poll,ideas, wordcloud, slider, mood, sketch, rating, timer, answers, matrix, qa, ranking, guess }
+export const activities: Record<string, ActivityDef> = { dots, picker, emoji, poll,ideas, wordcloud, slider, mood, sketch, rating, timer, answers, matrix, qa, ranking, guess, groups }
 export { slider }
 export type * from './activities/slider.ts'
