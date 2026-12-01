@@ -1,0 +1,80 @@
+import type { MoodAction, MoodConfig, MoodValue, MoodView } from '@feedback/shared'
+import { Num } from '../components/anim.tsx'
+import { inputCls } from '../components/ui.tsx'
+import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+
+const defaultConfig: MoodConfig = { question: 'How are you feeling?', mode: 'traffic' }
+
+// Shape + colour (not colour alone) for each mood.
+const META: Record<MoodValue, { traffic: string; thumbs: string; label: string; bg: string; ring: string }> = {
+  0: { traffic: '🔴', thumbs: '👎', label: 'Not good', bg: 'bg-rose-500', ring: 'border-rose-500' },
+  1: { traffic: '🟡', thumbs: '', label: 'Okay', bg: 'bg-amber-400', ring: 'border-amber-400' },
+  2: { traffic: '🟢', thumbs: '👍', label: 'Good', bg: 'bg-emerald-500', ring: 'border-emerald-500' },
+}
+const valuesFor = (m: MoodConfig['mode']): MoodValue[] => (m === 'thumbs' ? [0, 2] : [0, 1, 2])
+const icon = (m: MoodConfig['mode'], v: MoodValue) => (m === 'thumbs' ? META[v].thumbs : META[v].traffic)
+
+function ConfigForm({ config, onChange }: ConfigProps<MoodConfig>) {
+  return (
+    <div className="space-y-3">
+      <input className={inputCls} placeholder="Question" value={config.question} onChange={(e) => onChange({ ...config, question: e.target.value })} />
+      <div className="flex gap-2">
+        {(['traffic', 'thumbs'] as const).map((m) => (
+          <button key={m} onClick={() => onChange({ ...config, mode: m })} className={`flex-1 rounded-xl border px-3 py-2 font-medium ${config.mode === m ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700'}`}>
+            {m === 'traffic' ? '🟢🟡🔴 Traffic light' : '👍👎 Thumbs'}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Display({ config, view, big }: DisplayProps<MoodConfig, MoodView>) {
+  const vals = valuesFor(config.mode)
+  const tile = big ? 'h-12 w-12 text-2xl' : 'h-6 w-6 text-xs'
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <h2 data-in className={`font-bold ${big ? 'text-6xl' : 'text-xl'}`}>{config.question}</h2>
+      {/* negative left, neutral centre, positive right */}
+      <div className={`grid items-start ${big ? 'gap-8' : 'gap-3'}`} style={{ gridTemplateColumns: `repeat(${vals.length}, minmax(0, 1fr))` }}>
+        {vals.map((v) => (
+          <div key={v} data-in className="flex flex-col items-center gap-3">
+            <div className={`flex flex-wrap content-start justify-center ${big ? 'gap-2' : 'gap-1'}`}>
+              {Array.from({ length: view.counts[v] }, (_, i) => (
+                <span key={i} data-in className={`flex items-center justify-center rounded-md ${META[v].bg} ${tile}`} aria-hidden>{icon(config.mode, v)}</span>
+              ))}
+            </div>
+            <div className={`font-bold ${big ? 'text-7xl' : 'text-2xl'}`}><Num value={view.counts[v]} /></div>
+            <div className={`opacity-70 ${big ? 'text-3xl' : 'text-sm'}`}>{icon(config.mode, v)} {META[v].label}</div>
+          </div>
+        ))}
+      </div>
+      <p data-in className={`opacity-60 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
+    </div>
+  )
+}
+
+function Voter({ config, view, send }: VoterProps<MoodConfig, MoodView, MoodAction>) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="text-2xl font-bold">{config.question}</h2>
+      <div className="flex gap-3">
+        {valuesFor(config.mode).map((v) => (
+          <button
+            key={v}
+            onClick={() => send({ type: 'vote', value: v })}
+            aria-label={META[v].label}
+            aria-pressed={view.mine === v}
+            className={`flex flex-1 flex-col items-center gap-1 rounded-2xl border-4 bg-white py-6 text-5xl transition active:scale-95 dark:bg-slate-900 ${view.mine === v ? META[v].ring : 'border-transparent opacity-70'}`}
+          >
+            {icon(config.mode, v)}
+            <span className="text-sm font-semibold">{META[v].label}</span>
+          </button>
+        ))}
+      </div>
+      {view.mine !== null && <p className="text-center text-slate-500">Vote recorded ✓ — tap another to change it</p>}
+    </div>
+  )
+}
+
+export const moodUI: PluginUI = { type: 'mood', name: 'Mood meter', blurb: 'Traffic light or thumbs; a tile per person', defaultConfig, ConfigForm, Display, Voter }

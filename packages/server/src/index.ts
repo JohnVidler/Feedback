@@ -1,0 +1,124 @@
+import { createServer } from 'node:http'
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import express from 'express'
+import { Server } from 'socket.io'
+import { activities, type ClientToServer, type ServerToClient } from '@feedback/shared'
+import { isBad } from './badwords.ts'
+import { createRoom, getRoom, touchPresence, viewFor, type Room } from './rooms.ts'
+
+const app = express()
+const http = createServer(app)
+const io = new Server<ClientToServer, ServerToClient>(http, { maxHttpBufferSize: 1e5 })
+
+const clientDir = fileURLToPath(new URL('../../client/dist', import.meta.url))
+if (existsSync(clientDir)) {
+  app.use(express.static(clientDir))
+  app.get(/.*/, (_req, res) => res.sendFile('index.html', { root: clientDir })) // SPA fallback
+}
+
+const onExpire = (room: Room, reason: string) => {
+  io.to(room.code).emit('room:closed', reason)
+  io.in(room.code).disconnectSockets(true)
+}
+
+/** Coalesce bursts of votes into one broadcast per ~150ms per room. */
+function scheduleBroadcast(room: Room) {
+  if (room.dirty) return
+  room.dirty = true
+  setTimeout(() => {
+    room.dirty = false
+    for (const [id, conn] of room.conns) io.sockets.sockets.get(id)?.emit('room:state', viewFor(room, conn.clientId))
+  }, 150)
+}
+
+io.on('connection', (socket) => {
+  let room: Room | undefined
+  const join = (r: Room, clientId: string | null, host: boolean) => {
+    leave()
+    room = r
+    r.conns.set(socket.id, { clientId, host })
+    void socket.join(r.code)
+    touchPresence(r, onExpire)
+    scheduleBroadcast(r)
+  }
+  const leave = () => {
+    if (!room) return
+    room.conns.delete(socket.id)
+    touchPresence(room, onExpire)
+    scheduleBroadcast(room)
+    room = undefined
+  }
+  const isHost = () => !!room && room.conns.get(socket.id)?.host === true
+
+  socket.on('room:create', (cb) => {
+    const r = createRoom(onExpire)
+    if (!r) return cb({ ok: false, error: 'Server is full' })
+    cb({ ok: true, code: r.code, hostKey: r.hostKey })
+  })
+
+  socket.on('room:join', (p, cb) => {
+    const r = typeof p?.code === 'string' ? getRoom(p.code) : undefined
+    const id = typeof p?.clientId === 'string' ? p.clientId.slice(0, 64) : ''
+    if (!r) return cb({ ok: false, error: 'No such room' })
+    if (!id) return cb({ ok: false, error: 'Bad client id' })
+    join(r, id, false)
+    cb({ ok: true })
+  })
+
+  socket.on('host:attach', (p, cb) => {
+    const r = typeof p?.code === 'string' ? getRoom(p.code) : undefined
+    if (!r || p.hostKey !== r.hostKey) return cb({ ok: false, error: 'No such room' })
+    join(r, null, true)
+    cb({ ok: true })
+  })
+
+  socket.on('activity:start', (p, cb) => {
+    if (!room || !isHost()) return cb({ ok: false, error: 'Not allowed' })
+    const def = activities[p?.type]
+    if (!def) return cb({ ok: false, error: 'Unknown activity' })
+    try {
+      const config = def.parseConfig(p.config)
+      room.activity = { type: def.type, config, state: def.init(config) }
+      scheduleBroadcast(room)
+      cb({ ok: true })
+    } catch (e) {
+      cb({ ok: false, error: e instanceof Error ? e.message : 'Invalid config' })
+    }
+  })
+
+  socket.on('activity:stop', () => {
+    if (!room || !isHost()) return
+    room.activity = null
+    scheduleBroadcast(room)
+  })
+
+  socket.on('activity:host', (action) => {
+    if (!room?.activity || !isHost()) return
+    const def = activities[room.activity.type]
+    const next = def.hostReduce?.(room.activity.state, action, room.activity.config)
+    if (next && next !== room.activity.state) {
+      room.activity.state = next
+      scheduleBroadcast(room)
+    }
+  })
+
+  socket.on('activity:act', (action, cb) => {
+    const conn = room?.conns.get(socket.id)
+    if (!room?.activity || !conn?.clientId || conn.host) return
+    const def = activities[room.activity.type]
+    // Deliberately vague: never reveal which word matched, or the list.
+    if (def.texts?.(action).some(isBad)) return cb?.({ ok: false, error: 'Please keep it friendly — that message wasn’t sent. Try different wording.' })
+    const next = def.reduce(room.activity.state, action, conn.clientId, room.activity.config, Date.now())
+    if (next !== room.activity.state) {
+      room.activity.state = next
+      scheduleBroadcast(room)
+    }
+    cb?.({ ok: true })
+  })
+
+  socket.on('disconnect', leave)
+})
+
+const port = Number(process.env.PORT ?? 3000)
+http.listen(port, () => console.log(`listening on :${port}`))

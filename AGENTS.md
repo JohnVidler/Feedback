@@ -1,0 +1,28 @@
+# AGENTS.md — global decisions
+
+Keep this file and PLAN.md current. When using subagents, give them minimal context (point at files, don't paste them).
+
+## Product
+In-classroom live feedback/voting. No logins. Rooms are 4-digit codes. In-memory only (no DB).
+
+## Layout (npm workspaces monorepo)
+- `packages/shared` — pure TS: protocol types + **activity logic** (`ActivityDef`: parseConfig/init/reduce/project). No React, no I/O. Source of truth for rules.
+- `packages/server` — Express + socket.io. Rooms in a Map (`rooms.ts`), socket handlers (`index.ts`). Serves `client/dist` in prod. Built with esbuild (bundles shared).
+- `packages/client` — Vite + React 19 + Tailwind v4. Plugin UIs in `src/plugins/`, views in `src/views/`.
+
+## Decisions
+- **Plugin = shared `ActivityDef` + client `PluginUI`** of the same `type`. Add one to `activities` (shared) and `plugins` (client). Plugin UI gets `Display` (used by big screen `big=true` and manager `big=false`) and `Voter` (mobile-first input). Plugins never touch sockets; they receive `view` and call `send(action)`.
+- **Server is authoritative.** Clients send actions; server runs `reduce`, then sends each socket its own `project(state, clientId)` view. Broadcasts are coalesced (150 ms).
+- **Server time:** `reduce` takes an optional 5th arg `now` (server `Date.now()`), used for server-enforced rate limits (sketch lock, emoji spacing).
+- **Host-only actions:** `ActivityDef.hostReduce` via socket `activity:host` (host sockets only); plugin `Display` gets a `host` callback on the manager view only.
+- **Identity / anti-duplication:** anonymous `clientId` UUID in localStorage, shared by all tabs of a browser → extra tabs are the same user (one vote, counted once). Residual hole (incognito / other browsers) accepted as "reasonably sure"; no logins. **Dev exception:** under `npm run dev` (`import.meta.env.DEV`) the id lives in sessionStorage, so every tab is a distinct user (for testing).
+- **Host auth:** `room:create` returns a secret `hostKey`, stored in localStorage (`hostKey:<code>`). Hosts attach with it. Big screen (`/screen/:code`) is a same-origin popup so it shares the key. Hosts aren't counted as users.
+- **Room lifetime:** destroyed 12 h after creation, or 60 s after the last connection (host, screen or voter) drops (grace allows page reloads).
+- **Routes:** `/` landing/join · `/new` create · `/r/:code` voter · `/manage/:code` host · `/screen/:code` big screen. Tiny custom router (no lib).
+- **Rules per activity:** poll = one vote, changeable; ideas = either raise one point or back one point, never both (a backer may switch to another point; an author's point is fixed); the author's own point counts as their vote (+1); wordcloud = max 10 submissions/user, stopwords removed, one count per word per submission.
+- **Bad words:** free text (ideas, wordcloud) is vetted server-side before `reduce` via the optional `ActivityDef.texts(action)` + `createWordFilter` (shared) with the list in `server/src/badwords.ts` (env `BADWORDS_FILE`, `BADWORDS_DEFAULTS=off`). List never leaves the server; sender gets a generic warning via the `activity:act` ack. Host-authored config (poll options, prompts) is trusted, not filtered.
+- **Big screen** follows 10 ft rules: dark, huge type, no chrome. **Never exceeds the viewport**: root is `h-dvh overflow-hidden`; `Fit` in `Screen.tsx` centres content and scales it down to fit (never up).
+- TS: `erasableSyntaxOnly` (no enums / param properties). Charts are hand-rolled CSS (no chart lib). Motion = anime.js v4 via `client/src/components/anim.tsx` (`useGlide`, `useTweenArray`, `Num`, `useFlip`, `useEnter`, `ModeTransition`); mark animatable parts `data-in` / `data-flip`; honours prefers-reduced-motion.
+
+## Commands
+`npm run dev` (server :3000 + vite :5173) · `npm run build` · `npm start` · `npm run typecheck` · `docker compose up --build` (port 3000)

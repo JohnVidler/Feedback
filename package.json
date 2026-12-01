@@ -1,0 +1,16 @@
+{
+  "name": "feedback",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev -w @feedback/server\" \"npm run dev -w @feedback/client\"",
+    "build": "npm run build -w @feedback/client && npm run build -w @feedback/server",
+    "start": "node packages/server/dist/index.js",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}
