@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button, GhostButton, Notice, Page } from '../components/ui.tsx'
-import { getHostKey, useRoom } from '../net.ts'
+import { getHostKey, joinHost, useRoom } from '../net.ts'
 import { useHoldMode, useJoinMode } from './Screen.tsx'
 import { pluginByType, plugins } from '../plugins/index.ts'
 import type { PluginUI } from '../plugins/types.ts'
@@ -37,7 +37,7 @@ export function Manage({ code }: { code: string }) {
   if (!state) return <Notice>Connecting…</Notice>
 
   const active = state.activity && pluginByType(state.activity.type)
-  const joinUrl = `${location.host}/`
+  const joinUrl = joinHost()
   const openScreen = () => window.open(`/screen/${code}`, '_blank', 'popup,width=1280,height=720')
   const field = textField(config)
   const choose = (p: PluginUI) => { setPicked(p); setConfig(structuredClone(p.defaultConfig)); setFormError(null); setHistory(loadHistory(p.type)) }

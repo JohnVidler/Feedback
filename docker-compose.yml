@@ -3,4 +3,7 @@ services:
     build: .
     ports:
       - "3000:3000"
+    environment:
+      # Address shown to people for joining (e.g. feedback.example.com). Defaults to the browser's host.
+      JOIN_URL: ${JOIN_URL:-}
     restart: unless-stopped

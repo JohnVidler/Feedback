@@ -11,6 +11,11 @@ const app = express()
 const http = createServer(app)
 const io = new Server<ClientToServer, ServerToClient>(http, { maxHttpBufferSize: 1e5 })
 
+// Runtime config for the client (JOIN_URL overrides the address shown for joining).
+app.get('/config.js', (_req, res) => {
+  res.type('js').set('Cache-Control', 'no-store').send(`window.__JOIN_URL__=${JSON.stringify(process.env.JOIN_URL ?? '')}`)
+})
+
 const clientDir = fileURLToPath(new URL('../../client/dist', import.meta.url))
 if (existsSync(clientDir)) {
   app.use(express.static(clientDir))

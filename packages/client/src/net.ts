@@ -51,3 +51,7 @@ export function useRoom(code: string, role: Role): RoomConn {
 
   return { state, error, socket: sock }
 }
+
+/** Address shown for joining: server `JOIN_URL` env (via /config.js) or the browser's host. */
+export const joinHost = (): string =>
+  ((window as unknown as { __JOIN_URL__?: string }).__JOIN_URL__ || location.host).replace(/^https?:\/\//, '').replace(/\/$/, '')

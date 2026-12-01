@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { animate } from 'animejs'
 import { ModeTransition, Num, reduced } from '../components/anim.tsx'
-import { useRoom } from '../net.ts'
+import { joinHost, useRoom } from '../net.ts'
 import { pluginByType } from '../plugins/index.ts'
 import { questionOf, responseTotal } from '../holdInfo.ts'
 
@@ -139,7 +139,7 @@ function JoinCard({ open, code }: { open: boolean; code: string }) {
     <div ref={veil} className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-[4vmin] backdrop-blur-sm">
       <div ref={card} className="flex max-h-full max-w-full flex-col items-center gap-[3vmin] rounded-[4vmin] border border-white/10 bg-slate-900 px-[8vmin] py-[6vmin] text-center shadow-2xl shadow-black/60">
         <p className="text-[4vmin] text-slate-400">Join at</p>
-        <p className="text-[9vmin] font-black leading-none">{location.host}</p>
+        <p className="text-[9vmin] font-black leading-none">{joinHost()}</p>
         <p className="text-[4vmin] text-slate-400">with code</p>
         <p className="text-[18vmin] font-black leading-none tracking-widest">{code}</p>
       </div>
@@ -203,7 +203,7 @@ export function Screen({ code }: { code: string }) {
             {state.activity && plugin ? (
               <plugin.Display config={state.activity.config} view={state.activity.view} users={state.users} big />
             ) : (
-              <p data-in className="w-full text-center font-bold"><span className="text-[7vmin] text-slate-300">{location.host}</span><br /><span className="text-[16vmin] leading-tight tracking-widest">{code}</span><br /><span className="text-4xl font-normal text-slate-400">Waiting for the presenter to start something…</span></p>
+              <p data-in className="w-full text-center font-bold"><span className="text-[7vmin] text-slate-300">{joinHost()}</span><br /><span className="text-[16vmin] leading-tight tracking-widest">{code}</span><br /><span className="text-4xl font-normal text-slate-400">Waiting for the presenter to start something…</span></p>
             )}
             </ModeTransition>
           </Fit>
