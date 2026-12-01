@@ -15,4 +15,6 @@ export interface PluginUI {
   ConfigForm: ComponentType<ConfigProps>
   Display: ComponentType<DisplayProps>
   Voter: ComponentType<VoterProps>
+  /** Suppress the big-screen vote-flight overlay (for activities that already animate votes themselves, or have none). */
+  noVoteFlight?: boolean
 }

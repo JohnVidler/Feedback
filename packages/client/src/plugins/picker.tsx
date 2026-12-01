@@ -31,16 +31,17 @@ function ConfigForm({ config, onChange }: ConfigProps<PickerConfig>) {
  * Edge-on drum. The server already chose `spin.index`; we only decelerate a virtual position onto it.
  * Items are laid out by their distance from the (fractional) centre position `p`.
  */
-function Drum({ spin, big }: { spin: PickerSpin; big: boolean }) {
+function Drum({ spin, big, seenSeq }: { spin: PickerSpin; big: boolean; seenSeq: number | null }) {
   const n = spin.names.length
   const h = big ? 120 : 56
   const [p, setP] = useState(spin.index)
-  const lastSeq = useRef(spin.seq) // first render: show the settled result without replaying
+  const lastSeq = useRef(seenSeq) // spin already present when the view mounted: show settled, don't replay
   const pRef = useRef(spin.index)
   const [done, setDone] = useState(true)
 
   useEffect(() => {
     if (lastSeq.current === spin.seq) return
+    const prevSeq = lastSeq.current
     lastSeq.current = spin.seq
     const from = pRef.current
     // Land on a congruent index at least ~3 full turns (and 30+ names) away.
@@ -59,7 +60,7 @@ function Drum({ spin, big }: { spin: PickerSpin; big: boolean }) {
       else setDone(true)
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    return () => { cancelAnimationFrame(raf); lastSeq.current = prevSeq } // StrictMode-safe
   }, [spin.seq, spin.index, n])
 
   const c = Math.round(p)
@@ -83,10 +84,11 @@ function Drum({ spin, big }: { spin: PickerSpin; big: boolean }) {
 
 function Display({ config, view, users, big, host }: DisplayProps<PickerConfig, PickerView>) {
   const count = view.pool.length
+  const seenSeq = useRef(view.spin?.seq ?? null).current // a spin that arrives later must animate
   return (
     <div className="flex w-full flex-col gap-6">
       <h2 data-in className={`font-bold ${big ? 'text-6xl' : 'text-xl'}`}>{config.prompt}</h2>
-      {view.spin ? <Drum spin={view.spin} big={big} /> : (
+      {view.spin ? <Drum spin={view.spin} big={big} seenSeq={seenSeq} /> : (
         <p className={`opacity-60 ${big ? 'text-4xl' : ''}`}>{count ? `${count} in the draw${config.source === 'voters' ? ` (of ${users} here)` : ''}` : 'Waiting for people to join…'}</p>
       )}
       {view.spin && <p className={`opacity-60 ${big ? 'text-3xl' : ''}`}>{count} left in the draw</p>}

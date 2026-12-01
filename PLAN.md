@@ -24,6 +24,10 @@
 - [x] **Collective sketch** (`sketch`) DONE: fun pixel canvas, deliberately low-res (e.g. 32×32, host-tunable), small palette. Input rate-limited per client by a presenter-tunable lock time (X seconds between pixels); enforced server-side using server timestamps in `reduce`/room layer. Host can clear/freeze.
 - **Random picker** (`picker`) [DONE]: picks from voters-who-joined or a host list. Big screen = edge-on wheel/drum: names scroll down the screen, scale up toward the centre as they pass, decelerate and land on the winner. Spin ≤ 5 s to keep pace. Server decides the winner; client only animates to it.
 
+- [x] **Timer** (`timer`) DONE: countdown / count-up / wall clock. Host start/pause/reset via `hostReduce`; server stores `startedAt`+`elapsed`, view carries server `now` so clients correct clock skew.
+- [x] **Short answers** (`answers`) DONE: free text (≤200 chars, 3 per user, bad-word filtered) as cards; host can pin/delete.
+- [x] **2-axis grid** (`matrix`) DONE: 5×5 (-2..+2 each axis), one changeable vote per user, heatmap with counts on screen.
+
 ### Cross-cutting features (proposed)
 - **Hold results** (reveal gate): optional mode for *any* applicable display. Incoming votes/results still animate (counts, dots, tiles arriving), but the actual results (values, bar lengths, percentages, ranking) stay hidden/masked until the presenter presses "Release" in the manager UI. Implement as a generic room/activity flag (`held`) handled in `project` or a shared Display wrapper so each plugin opts in; server must not leak held results to voters/screen (project a masked view, keep activity-only motion data such as "a vote arrived"). Needs a per-plugin definition of what is "result" vs "activity".
 - **Accessibility display modes**: presenter-selectable high-contrast and colour-blind-safe palettes (plus patterns/shapes, not colour alone, for mood/poll/rating). Room-level setting synced to big screen and voters; centralise colours as theme tokens so all plugins respect it. Respect `prefers-contrast` as default.

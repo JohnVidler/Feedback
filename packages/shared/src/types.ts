@@ -14,8 +14,8 @@ export interface ActivityDef<Config = any, State = any, View = any, Action = any
   /** Free text a user action would put on screen; the server vets it against the bad-word list first. */
   texts?(action: Action): string[]
   /** Optional host-only moderation action (e.g. delete an item). Never reachable by participants. */
-  hostReduce?(state: State, action: any, config: Config): State
-  project(state: State, userId: string | null, config: Config): View
+  hostReduce?(state: State, action: any, config: Config, /** server clock (ms) */ now?: number): State
+  project(state: State, userId: string | null, config: Config, /** server clock (ms) at projection, for time-synced views */ now?: number): View
 }
 
 export const MAX_TEXT = 140

@@ -4,13 +4,24 @@ import { Num } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
 
-const defaultConfig: PollConfig = { question: '', options: ['Yes', 'No', 'Not sure'], chart: 'bar' }
+const defaultConfig: PollConfig = { question: '', options: ['Yes', 'No', 'Not sure'], chart: 'bar', maxVotes: 1 }
+
+const stepCls = 'h-11 w-11 rounded-xl border border-slate-300 text-2xl font-semibold leading-none transition hover:border-indigo-400 active:scale-95 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700'
 
 function ConfigForm({ config, onChange }: ConfigProps<PollConfig>) {
+  const setVotes = (n: number) => onChange({ ...config, maxVotes: Math.min(8, Math.max(1, Math.floor(n) || 1)) })
   return (
     <div className="space-y-3">
       <input className={inputCls} placeholder="Question" value={config.question} onChange={(e) => onChange({ ...config, question: e.target.value })} />
       <textarea className={inputCls} rows={4} placeholder="One option per line" value={config.options.join('\n')} onChange={(e) => onChange({ ...config, options: e.target.value.split('\n') })} />
+      <div className="flex items-center justify-between gap-3 font-medium">
+        Votes per person
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Fewer votes" disabled={config.maxVotes <= 1} onClick={() => setVotes(config.maxVotes - 1)} className={stepCls}>−</button>
+          <input type="number" min={1} max={8} className={`${inputCls} !w-16 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`} value={config.maxVotes} onChange={(e) => setVotes(Number(e.target.value))} />
+          <button type="button" aria-label="More votes" disabled={config.maxVotes >= 8} onClick={() => setVotes(config.maxVotes + 1)} className={stepCls}>+</button>
+        </div>
+      </div>
       <div className="flex gap-2">
         {(['bar', 'pie'] as const).map((c) => (
           <button key={c} onClick={() => onChange({ ...config, chart: c })} className={`flex-1 rounded-xl border px-3 py-2 font-medium ${config.chart === c ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700'}`}>
@@ -34,7 +45,8 @@ function Display({ config, view, big }: DisplayProps<PollConfig, PollView>) {
 }
 
 function Voter({ config, view, send }: VoterProps<PollConfig, PollView, PollAction>) {
-  const voted = view.mine !== null
+  const n = Math.max(1, config.maxVotes ?? 1)
+  const left = n - view.mine.length
   return (
     <div className="flex flex-col gap-3">
       <h2 className="text-2xl font-bold">{config.question}</h2>
@@ -43,15 +55,17 @@ function Voter({ config, view, send }: VoterProps<PollConfig, PollView, PollActi
           key={i}
           onClick={() => send({ type: 'vote', option: i })}
           className={`rounded-2xl border-2 px-5 py-5 text-left text-xl font-semibold transition active:scale-[.98] ${
-            view.mine === i ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-900'
+            view.mine.includes(i) ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-900'
           }`}
         >
           {o}
         </button>
       ))}
-      {voted && <p className="text-center text-slate-500">Vote recorded ✓ — tap another option to change it</p>}
+      {n === 1
+        ? view.mine.length > 0 && <p className="text-center text-slate-500">Vote recorded ✓ — tap another option to change it</p>
+        : <p className="text-center text-slate-500">{left} of {n} votes left — tap a chosen option to withdraw it</p>}
     </div>
   )
 }
 
-export const pollUI: PluginUI = { type: 'poll', name: 'Poll', blurb: 'One vote each (changeable), shown as a bar or pie chart', defaultConfig, ConfigForm, Display, Voter }
+export const pollUI: PluginUI = { type: 'poll', name: 'Poll', blurb: 'One vote each by default (or up to n; changeable), shown as a bar or pie chart', defaultConfig, ConfigForm, Display, Voter }

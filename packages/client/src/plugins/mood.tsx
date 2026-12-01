@@ -1,5 +1,5 @@
 import type { MoodAction, MoodConfig, MoodValue, MoodView } from '@feedback/shared'
-import { Num } from '../components/anim.tsx'
+import { Num, useFlyBetween } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
 
@@ -31,9 +31,11 @@ function ConfigForm({ config, onChange }: ConfigProps<MoodConfig>) {
 
 function Display({ config, view, big }: DisplayProps<MoodConfig, MoodView>) {
   const vals = valuesFor(config.mode)
-  const tile = big ? 'h-12 w-12 text-2xl' : 'h-6 w-6 text-xs'
+  const traffic = config.mode === 'traffic'
+  const tile = big ? (traffic ? 'h-14 w-14 text-5xl' : 'h-12 w-12 text-2xl') : traffic ? 'h-8 w-8 text-2xl' : 'h-6 w-6 text-xs'
+  const fly = useFlyBetween<HTMLDivElement>([vals.map((v) => view.counts[v]).join(), config.mode])
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div ref={fly} className="flex w-full flex-col gap-6">
       <h2 data-in className={`font-bold ${big ? 'text-6xl' : 'text-xl'}`}>{config.question}</h2>
       {/* negative left, neutral centre, positive right */}
       <div className={`grid items-start ${big ? 'gap-8' : 'gap-3'}`} style={{ gridTemplateColumns: `repeat(${vals.length}, minmax(0, 1fr))` }}>
@@ -41,7 +43,7 @@ function Display({ config, view, big }: DisplayProps<MoodConfig, MoodView>) {
           <div key={v} data-in className="flex flex-col items-center gap-3">
             <div className={`flex flex-wrap content-start justify-center ${big ? 'gap-2' : 'gap-1'}`}>
               {Array.from({ length: view.counts[v] }, (_, i) => (
-                <span key={i} data-in className={`flex items-center justify-center rounded-md ${META[v].bg} ${tile}`} aria-hidden>{icon(config.mode, v)}</span>
+                <span key={i} data-col={v} className={`flex items-center justify-center rounded-md leading-none ${traffic ? '' : META[v].bg} ${tile}`} aria-hidden>{icon(config.mode, v)}</span>
               ))}
             </div>
             <div className={`font-bold ${big ? 'text-7xl' : 'text-2xl'}`}><Num value={view.counts[v]} /></div>

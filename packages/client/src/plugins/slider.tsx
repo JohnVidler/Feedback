@@ -57,7 +57,7 @@ function Display({ config, view, big }: DisplayProps<SliderConfig, SliderView>) 
         ))}
       </div>
       <div className={`flex justify-between font-semibold opacity-70 ${big ? 'text-4xl' : 'text-sm'}`}><span>{config.left}</span><span>{config.right}</span></div>
-      <p data-in className={`font-bold ${big ? 'text-8xl' : 'text-3xl'}`}>
+      <p data-in className={`text-right font-bold ${big ? 'text-8xl' : 'text-3xl'}`}>
         {config.summary === 'percent' ? <><Num value={view.mean} />% <span className="font-normal opacity-60">{config.right}</span></> : words(view.values, config.left, config.right)}
       </p>
       <p data-in className={`opacity-60 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
@@ -87,4 +87,4 @@ function Voter({ config, view, send }: VoterProps<SliderConfig, SliderView, Slid
   )
 }
 
-export const sliderUI: PluginUI = { type: 'slider', name: 'Slider', blurb: 'Drag between two extremes; votes form a swarm on a line', defaultConfig, ConfigForm, Display, Voter }
+export const sliderUI: PluginUI = { type: 'slider', name: 'Slider', blurb: 'Drag between two extremes; votes form a swarm on a line', defaultConfig, ConfigForm, Display, Voter, noVoteFlight: true }

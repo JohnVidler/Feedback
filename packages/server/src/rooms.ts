@@ -47,7 +47,7 @@ export function viewFor(room: Room, clientId: string | null): RoomState {
   let activity: RoomState['activity'] = null
   if (room.activity) {
     const def = activities[room.activity.type]
-    activity = { type: room.activity.type, config: room.activity.config, view: def.project(room.activity.state, clientId, room.activity.config) }
+    activity = { type: room.activity.type, config: room.activity.config, view: def.project(room.activity.state, clientId, room.activity.config, Date.now()) }
   }
   return { code: room.code, users: userCount(room), expiresAt: room.createdAt + ROOM_MAX_AGE_MS, activity }
 }

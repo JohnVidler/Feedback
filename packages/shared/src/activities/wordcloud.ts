@@ -2,7 +2,7 @@ import { clean, type ActivityDef } from '../types.ts'
 
 export interface WordCloudConfig { prompt: string }
 export interface WordCloudState { words: Record<string, number>; submissions: Record<string, number> }
-export interface WordCloudView { words: { word: string; count: number }[]; mine: number }
+export interface WordCloudView { words: { word: string; count: number }[]; mine: number; /** submissions from everyone */ total: number }
 export type WordCloudAction = { type: 'submit'; text: string }
 
 const MAX_SUBMISSIONS = 10
@@ -30,6 +30,6 @@ export const wordcloud: ActivityDef<WordCloudConfig, WordCloudState, WordCloudVi
   },
   project(state, userId) {
     const words = Object.entries(state.words).map(([word, count]) => ({ word, count })).sort((a, b) => b.count - a.count)
-    return { words, mine: userId ? (state.submissions[userId] ?? 0) : 0 }
+    return { words, mine: userId ? (state.submissions[userId] ?? 0) : 0, total: Object.values(state.submissions).reduce((a, b) => a + b, 0) }
   },
 }

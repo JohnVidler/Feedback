@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { SketchAction, SketchConfig, SketchView } from '@feedback/shared'
 import { Button, GhostButton, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
@@ -20,32 +20,52 @@ function ConfigForm({ config, onChange }: ConfigProps<SketchConfig>) {
   )
 }
 
-function Canvas({ view, sel, onPick, className = '' }: { view: SketchView; sel?: { x: number; y: number } | null; onPick?: (x: number, y: number) => void; className?: string }) {
+const S = 16 // canvas pixels per art pixel (room for the glow)
+const rgba = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
+
+function Canvas({ view, sel, onPick, onPlace, overlay, className = '' }: { view: SketchView; sel?: { x: number; y: number } | null; onPick?: (x: number, y: number) => void; onPlace?: (x: number, y: number) => void; overlay?: ReactNode; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const n = view.size
   useEffect(() => {
     const c = ref.current?.getContext('2d')
     if (!c) return
     c.fillStyle = '#ffffff'
-    c.fillRect(0, 0, n, n)
+    c.fillRect(0, 0, n * S, n * S)
+    // Background layer: soft overspill around every pixel.
+    for (let i = 0; i < view.pixels.length; i++) {
+      const ch = view.pixels[i]
+      if (ch === '.') continue
+      const col = PALETTE[parseInt(ch, 16)]
+      if (!col) continue
+      const cx = (i % n + 0.5) * S, cy = (Math.floor(i / n) + 0.5) * S, r = S * 1.4
+      const g = c.createRadialGradient(cx, cy, S * 0.3, cx, cy, r)
+      g.addColorStop(0, rgba(col, 0.5))
+      g.addColorStop(1, rgba(col, 0))
+      c.fillStyle = g
+      c.fillRect(cx - r, cy - r, r * 2, r * 2)
+    }
+    // Crisp pixels on top.
     for (let i = 0; i < view.pixels.length; i++) {
       const ch = view.pixels[i]
       if (ch === '.') continue
       c.fillStyle = PALETTE[parseInt(ch, 16)] ?? '#000'
-      c.fillRect(i % n, Math.floor(i / n), 1, 1)
+      c.fillRect((i % n) * S, Math.floor(i / n) * S, S, S)
     }
   }, [view.pixels, n])
+  const at = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return [Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * n))), Math.min(n - 1, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * n)))] as const
+  }
   return (
     <div className={`relative aspect-square w-full overflow-hidden rounded-lg bg-white shadow ${className}`}>
       <canvas
-        ref={ref} width={n} height={n}
+        ref={ref} width={n * S} height={n * S}
         className={`h-full w-full ${onPick ? 'cursor-crosshair touch-none' : ''}`}
         style={{ imageRendering: 'pixelated' }}
-        onPointerDown={onPick && ((e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          onPick(Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n)), Math.min(n - 1, Math.floor(((e.clientY - r.top) / r.height) * n)))
-        })}
+        onPointerDown={onPick && ((e) => onPick(...at(e)))}
+        onDoubleClick={onPlace && ((e) => onPlace(...at(e)))}
       />
+      {overlay}
       {sel && <div className="pointer-events-none absolute border-2 border-black outline outline-1 outline-white" style={{ left: `${(sel.x / n) * 100}%`, top: `${(sel.y / n) * 100}%`, width: `${100 / n}%`, height: `${100 / n}%` }} />}
     </div>
   )
@@ -57,6 +77,7 @@ function Display({ config, view, big, host }: DisplayProps<SketchConfig, SketchV
       <div className={big ? 'h-[80vh] w-[80vh] shrink-0' : 'w-full max-w-md'}><Canvas view={view} /></div>
       <div className="flex flex-col gap-4">
         <h2 data-in className={`font-bold ${big ? 'text-6xl' : 'text-xl'}`}>{config.prompt}</h2>
+        <p className={`tabular-nums opacity-80 ${big ? 'text-5xl' : 'text-base'}`}>{view.placed.toLocaleString()} {view.placed === 1 ? 'pixel' : 'pixels'} placed</p>
         {view.frozen && <p className={`opacity-70 ${big ? 'text-4xl' : ''}`}>Canvas frozen</p>}
         {host && (
           <div className="flex gap-2">
@@ -83,15 +104,21 @@ function Voter({ config, view, send }: VoterProps<SketchConfig, SketchView, Sket
     return () => clearInterval(t)
   }, [left > 0, until])
   const ready = left <= 0 && !view.frozen && !!sel
-  const place = () => {
-    if (!sel || !ready) return
-    send({ type: 'pixel', x: sel.x, y: sel.y, color })
+  const placeAt = (x: number, y: number) => {
+    if (left > 0 || view.frozen) return
+    send({ type: 'pixel', x, y, color })
     setUntil(Date.now() + view.lockSec * 1000)
   }
+  const place = () => { if (sel && ready) placeAt(sel.x, sel.y) }
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-2xl font-bold">{config.prompt}</h2>
-      <Canvas view={view} sel={sel} onPick={(x, y) => setSel({ x, y })} />
+      <Canvas view={view} sel={sel} onPick={(x, y) => setSel({ x, y })} onPlace={(x, y) => { setSel({ x, y }); placeAt(x, y) }}
+        overlay={left > 0 && !view.frozen && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
+            <span className="rounded-2xl bg-black/60 px-6 py-3 text-5xl font-bold tabular-nums text-white">{Math.ceil(left / 1000)}</span>
+          </div>
+        )} />
       <div className="grid grid-cols-8 gap-2">
         {PALETTE.map((c, i) => (
           <button key={c} aria-label={`Colour ${i + 1}`} onClick={() => setColor(i)} className={`aspect-square rounded-md border ${color === i ? 'ring-4 ring-indigo-500' : 'border-slate-300'}`} style={{ background: c }} />

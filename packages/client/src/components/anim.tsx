@@ -135,3 +135,43 @@ export function ModeTransition({ id, children }: { id: string; children: ReactNo
 
   return <div ref={box} className="w-full">{live ? children : lastLive.current}</div>
 }
+
+/**
+ * Tiles marked `data-col="<key>"` that disappear from one column and appear in another (someone changed
+ * their mind) fly from the old tile's position to the new one; other newcomers pop in. Re-runs on `deps`.
+ */
+export function useFlyBetween<T extends HTMLElement>(deps: unknown[]) {
+  const ref = useRef<T>(null)
+  const prev = useRef<Map<string, DOMRect[]> | null>(null)
+  useLayoutEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const next = new Map<string, DOMRect[]>()
+    const els = new Map<string, HTMLElement[]>()
+    root.querySelectorAll<HTMLElement>('[data-col]').forEach((el) => {
+      const k = el.dataset.col!
+      if (!next.has(k)) { next.set(k, []); els.set(k, []) }
+      next.get(k)!.push(el.getBoundingClientRect())
+      els.get(k)!.push(el)
+    })
+    const before = prev.current
+    prev.current = next
+    if (!before || reduced()) return
+    const sources: DOMRect[] = []
+    for (const [k, rects] of before) {
+      const now = next.get(k)?.length ?? 0
+      if (rects.length > now) sources.push(...rects.slice(now))
+    }
+    for (const [k, list] of els) {
+      for (let i = before.get(k)?.length ?? 0; i < list.length; i++) {
+        const el = list[i], src = sources.shift()
+        if (src) {
+          const box = next.get(k)![i]
+          animate(el, { translateX: [src.left - box.left, 0], translateY: [src.top - box.top, 0], duration: DUR, ease: 'inOutCubic', zIndex: 10 })
+        } else animate(el, { opacity: [0, 1], scale: [0.6, 1], duration: DUR, ease: 'outBack' })
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return ref
+}

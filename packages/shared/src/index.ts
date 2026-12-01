@@ -11,6 +11,13 @@ import { rating, RATING_RANGE } from './activities/rating.ts'
 import { emoji } from './activities/emoji.ts'
 export { emoji }
 export * from './activities/emoji.ts'
+import { timer } from './activities/timer.ts'
+import { answers } from './activities/answers.ts'
+import { matrix } from './activities/matrix.ts'
+export { timer, answers, matrix }
+export type * from './activities/timer.ts'
+export * from './activities/answers.ts'
+export * from './activities/matrix.ts'
 import type { ActivityDef } from './types.ts'
 
 export * from './types.ts'
@@ -26,6 +33,6 @@ export type * from './activities/rating.ts'
 export * from './activities/sketch.ts'
 
 /** Pure, UI-free activity logic. Used by the server (authoritative) and client (types). */
-export const activities: Record<string, ActivityDef> = { picker, emoji, poll,ideas, wordcloud, slider, mood, sketch, rating }
+export const activities: Record<string, ActivityDef> = { picker, emoji, poll,ideas, wordcloud, slider, mood, sketch, rating, timer, answers, matrix }
 export { slider }
 export type * from './activities/slider.ts'

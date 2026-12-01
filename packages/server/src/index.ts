@@ -96,7 +96,7 @@ io.on('connection', (socket) => {
   socket.on('activity:host', (action) => {
     if (!room?.activity || !isHost()) return
     const def = activities[room.activity.type]
-    const next = def.hostReduce?.(room.activity.state, action, room.activity.config)
+    const next = def.hostReduce?.(room.activity.state, action, room.activity.config, Date.now())
     if (next && next !== room.activity.state) {
       room.activity.state = next
       scheduleBroadcast(room)
