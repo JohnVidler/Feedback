@@ -12,7 +12,7 @@
 - Better word-cloud layout (packing/rotation)
 - [x] DONE: Let host reset votes without recreating the activity; show "closed" state to lock voting
 - Show room expiry countdown on manager view (`expiresAt` already sent)
-- QR code for join URL on big screen
+- [x] DONE: QR code for join URL on big screen (manager "QR code" toggle, shown on the join card)
 - Tests for shared activity reducers
 - Tidy: oxlint `set-state-in-effect` warning in `net.ts`
 

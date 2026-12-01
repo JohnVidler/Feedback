@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Button, GhostButton, Notice, Page } from '../components/ui.tsx'
 import { getHostKey, joinHost, useRoom } from '../net.ts'
-import { useHoldMode, useJoinMode } from './Screen.tsx'
+import { useHoldMode, useJoinMode, useJoinQr } from './Screen.tsx'
 import { pluginByType, plugins } from '../plugins/index.ts'
 import type { PluginUI } from '../plugins/types.ts'
 import { type HistoryEntry, entryLabel, loadHistory, removeHistory, saveHistory, textField } from '../questionHistory.ts'
@@ -26,6 +26,7 @@ export function Manage({ code }: { code: string }) {
   const { state, error, socket } = useRoom(code, 'host')
   const [join, setJoin] = useJoinMode(code)
   const [held, setHeld] = useHoldMode(code)
+  const [qr, setQr] = useJoinQr(code)
   const [picked, setPicked] = useState<PluginUI | null>(null)
   const [config, setConfig] = useState<unknown>(null)
   const [formError, setFormError] = useState<string | null>(null)
@@ -64,6 +65,13 @@ export function Manage({ code }: { code: string }) {
           className={`rounded-xl border font-semibold transition ${desktop ? 'px-3 py-1.5 text-sm' : 'px-4 py-2'} ${join ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 hover:border-indigo-500 dark:border-slate-700'}`}
         >
           {join ? 'Hide join info' : 'Show join info'}
+        </button>
+        <button
+          aria-pressed={qr}
+          onClick={() => setQr(!qr)}
+          className={`rounded-xl border font-semibold transition ${desktop ? 'px-3 py-1.5 text-sm' : 'px-4 py-2'} ${qr ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 hover:border-indigo-500 dark:border-slate-700'}`}
+        >
+          {qr ? 'QR on' : 'QR code'}
         </button>
         <button
           aria-pressed={state.reactions}

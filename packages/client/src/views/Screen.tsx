@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { animate } from 'animejs'
 import { ModeTransition, Num, reduced } from '../components/anim.tsx'
-import { joinHost, useRoom } from '../net.ts'
+import { joinHost, joinLink, useRoom } from '../net.ts'
+import { QrCode } from '../components/QrCode.tsx'
 import { pluginByType } from '../plugins/index.ts'
 import { ReactionStream } from '../components/reactions.tsx'
 import { questionOf, responseTotal } from '../holdInfo.ts'
@@ -46,6 +47,8 @@ function useSharedFlag(name: string, code: string): [boolean, (v: boolean) => vo
 
 /** Manager flips the big screen into "join information" mode (and back). */
 export const useJoinMode = (code: string) => useSharedFlag('join-mode', code)
+/** Manager shows a QR code on the join card. */
+export const useJoinQr = (code: string) => useSharedFlag('join-qr', code)
 /** Manager holds answers: the big screen is covered and frozen until released. */
 export const useHoldMode = (code: string) => useSharedFlag('hold-mode', code)
 
@@ -115,7 +118,7 @@ function Dot({ x, y, done }: { x: number; y: number; done: () => void }) {
 }
 
 /** Join info as a card that drops over the current view (which dims behind it) and animates in/out. */
-function JoinCard({ open, code }: { open: boolean; code: string }) {
+function JoinCard({ open, code, qr }: { open: boolean; code: string; qr: boolean }) {
   const [mounted, setMounted] = useState(open)
   const veil = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
@@ -143,6 +146,7 @@ function JoinCard({ open, code }: { open: boolean; code: string }) {
         <p className="text-[9vmin] font-black leading-none">{joinHost()}</p>
         <p className="text-[4vmin] text-slate-400">with code</p>
         <p className="text-[18vmin] font-black leading-none tracking-widest">{code}</p>
+        {qr && <QrCode text={joinLink(code)} className="size-[28vmin] rounded-[2vmin]" />}
       </div>
     </div>
   )
@@ -158,6 +162,7 @@ export function Screen({ code }: { code: string }) {
   const { state: live, error, socket } = useRoom(code, 'host')
   const [join, setJoin] = useJoinMode(code)
   const [held] = useHoldMode(code)
+  const [qr] = useJoinQr(code)
   // While held, keep showing the snapshot taken when the hold began (re-taken if the activity itself changes).
   const frozen = useRef<{ key: string; state: typeof live } | null>(null)
   const liveKey = live?.activity ? `${live.activity.type}:${JSON.stringify(live.activity.config)}` : 'idle'
@@ -212,7 +217,7 @@ export function Screen({ code }: { code: string }) {
             <span>{state.activity && <>code <b className="text-6xl tracking-widest text-white">{code}</b></>}</span>
             <span><b className="text-5xl text-white"><Num value={state.users} /></b> connected</span>
           </footer>
-          <JoinCard open={join} code={code} />
+          <JoinCard open={join} code={code} qr={qr} />
           <HoldCover open={held} question={live?.activity ? questionOf(live.activity.config) : null} total={live?.activity ? responseTotal(live.activity.type, live.activity.view) : null} />
           <VoteFlight pulse={pulse} />
           {live?.reactions && <ReactionStream socket={socket} />}

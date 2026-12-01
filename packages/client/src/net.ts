@@ -55,3 +55,10 @@ export function useRoom(code: string, role: Role): RoomConn {
 /** Address shown for joining: server `JOIN_URL` env (via /config.js) or the browser's host. */
 export const joinHost = (): string =>
   ((window as unknown as { __JOIN_URL__?: string }).__JOIN_URL__ || location.host).replace(/^https?:\/\//, '').replace(/\/$/, '')
+
+/** Full voter URL for a room (used for the join QR code): server `JOIN_URL` if set (scheme optional), else this origin. */
+export const joinLink = (code: string): string => {
+  const raw = ((window as unknown as { __JOIN_URL__?: string }).__JOIN_URL__ || '').replace(/\/$/, '')
+  const base = raw ? (/^https?:\/\//.test(raw) ? raw : `${location.protocol}//${raw}`) : location.origin
+  return `${base}/r/${code}`
+}
