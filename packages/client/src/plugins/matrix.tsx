@@ -2,6 +2,7 @@ import { MATRIX_MAX, MATRIX_MIN, type MatrixAction, type MatrixConfig, type Matr
 import { Num } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { MatrixIcon } from './icons.tsx'
 
 const defaultConfig: MatrixConfig = { prompt: '', x: { low: 'Low effort', high: 'High effort' }, y: { low: 'Low impact', high: 'High impact' } }
 const STOPS = Array.from({ length: MATRIX_MAX - MATRIX_MIN + 1 }, (_, i) => MATRIX_MIN + i)
@@ -83,4 +84,4 @@ function Voter({ config, view, send }: VoterProps<MatrixConfig, MatrixView, Matr
   )
 }
 
-export const matrixUI: PluginUI = { type: 'matrix', name: '2-axis grid', blurb: 'Place a vote on a 5×5 grid (e.g. effort vs impact); shown as a heatmap', defaultConfig, ConfigForm, Display, Voter }
+export const matrixUI: PluginUI = { type: 'matrix', icon: MatrixIcon, name: '2-axis grid', blurb: 'Place a vote on a 5×5 grid (e.g. effort vs impact); shown as a heatmap', defaultConfig, ConfigForm, Display, Voter }

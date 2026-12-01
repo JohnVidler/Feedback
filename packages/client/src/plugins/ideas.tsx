@@ -4,6 +4,7 @@ import type { IdeasAction, IdeasConfig, IdeasHostAction, IdeasView } from '@feed
 import { Num, reduced, useFlip, useGlide } from '../components/anim.tsx'
 import { Button, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { IdeasIcon } from './icons.tsx'
 
 const defaultConfig: IdeasConfig = { prompt: '', display: 'list', top: 10 }
 
@@ -178,4 +179,4 @@ function Voter({ config, view, send }: VoterProps<IdeasConfig, IdeasView, IdeasA
   )
 }
 
-export const ideasUI: PluginUI = { type: 'ideas', name: 'Raise or back a point', blurb: 'Each person either raises a point or backs someone else’s', defaultConfig, ConfigForm, Display, Voter }
+export const ideasUI: PluginUI = { type: 'ideas', icon: IdeasIcon, name: 'Raise or back a point', blurb: 'Each person either raises a point or backs someone else’s', defaultConfig, ConfigForm, Display, Voter }

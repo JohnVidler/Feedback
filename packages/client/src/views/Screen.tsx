@@ -3,6 +3,7 @@ import { animate } from 'animejs'
 import { ModeTransition, Num, reduced } from '../components/anim.tsx'
 import { joinHost, useRoom } from '../net.ts'
 import { pluginByType } from '../plugins/index.ts'
+import { ReactionStream } from '../components/reactions.tsx'
 import { questionOf, responseTotal } from '../holdInfo.ts'
 
 /** Centres children in the available box and scales them down (never up) so they can never overflow it. */
@@ -154,7 +155,7 @@ function toggleFullscreen() {
 
 /** Big-screen / projector view: 10ft rules — huge type, high contrast, no chrome. */
 export function Screen({ code }: { code: string }) {
-  const { state: live, error } = useRoom(code, 'host')
+  const { state: live, error, socket } = useRoom(code, 'host')
   const [join, setJoin] = useJoinMode(code)
   const [held] = useHoldMode(code)
   // While held, keep showing the snapshot taken when the hold began (re-taken if the activity itself changes).
@@ -214,6 +215,7 @@ export function Screen({ code }: { code: string }) {
           <JoinCard open={join} code={code} />
           <HoldCover open={held} question={live?.activity ? questionOf(live.activity.config) : null} total={live?.activity ? responseTotal(live.activity.type, live.activity.view) : null} />
           <VoteFlight pulse={pulse} />
+          {live?.reactions && <ReactionStream socket={socket} />}
           </>
         </>
       )}

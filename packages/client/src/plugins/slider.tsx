@@ -3,6 +3,7 @@ import type { SliderAction, SliderConfig, SliderView } from '@feedback/shared'
 import { Num, useTweenArray } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { SliderIcon } from './icons.tsx'
 
 const defaultConfig: SliderConfig = { prompt: '', left: 'Disagree', right: 'Agree', summary: 'percent' }
 
@@ -87,4 +88,4 @@ function Voter({ config, view, send }: VoterProps<SliderConfig, SliderView, Slid
   )
 }
 
-export const sliderUI: PluginUI = { type: 'slider', name: 'Slider', blurb: 'Drag between two extremes; votes form a swarm on a line', defaultConfig, ConfigForm, Display, Voter, noVoteFlight: true }
+export const sliderUI: PluginUI = { type: 'slider', icon: SliderIcon, name: 'Slider', blurb: 'Drag between two extremes; votes form a swarm on a line', defaultConfig, ConfigForm, Display, Voter, noVoteFlight: true }

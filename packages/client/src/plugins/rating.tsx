@@ -2,6 +2,7 @@ import { RATING_RANGE, type RatingAction, type RatingConfig, type RatingScale, t
 import { Num, useTween } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { RatingIcon } from './icons.tsx'
 
 const defaultConfig: RatingConfig = { question: '', scale: 'stars' }
 const SCALE_NAMES: Record<RatingScale, string> = { '0-10': '0–10', stars: '1–5 stars', faces: '1–3 faces', likert: '1–7 Likert', nps: 'NPS (0–10)' }
@@ -76,4 +77,4 @@ function Voter({ config, view, send }: VoterProps<RatingConfig, RatingView, Rati
   )
 }
 
-export const ratingUI: PluginUI = { type: 'rating', name: 'Rating', blurb: 'Quick scale: 0–10, stars, faces, Likert or NPS', defaultConfig, ConfigForm, Display, Voter }
+export const ratingUI: PluginUI = { type: 'rating', icon: RatingIcon, name: 'Rating', blurb: 'Quick scale: 0–10, stars, faces, Likert or NPS', defaultConfig, ConfigForm, Display, Voter }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { SketchAction, SketchConfig, SketchView } from '@feedback/shared'
 import { Button, GhostButton, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { SketchIcon } from './icons.tsx'
 
 const PALETTE = ['#111827', '#6b7280', '#f9fafb', '#ef4444', '#f97316', '#facc15', '#84cc16', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#a855f7', '#ec4899', '#92400e', '#fda4af', '#bae6fd']
 
@@ -131,4 +132,4 @@ function Voter({ config, view, send }: VoterProps<SketchConfig, SketchView, Sket
   )
 }
 
-export const sketchUI: PluginUI = { type: 'sketch', name: 'Collective sketch', blurb: 'Everyone places pixels on a shared low-res canvas', defaultConfig: { prompt: '', size: 32, lockSec: 5 }, ConfigForm, Display, Voter }
+export const sketchUI: PluginUI = { type: 'sketch', icon: SketchIcon, name: 'Collective sketch', blurb: 'Everyone places pixels on a shared low-res canvas', defaultConfig: { prompt: '', size: 32, lockSec: 5 }, ConfigForm, Display, Voter }

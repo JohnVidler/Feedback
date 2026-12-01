@@ -10,7 +10,7 @@
 - Per-socket rate limiting on `activity:act`
 - Per-IP cap on rooms created
 - Better word-cloud layout (packing/rotation)
-- Let host reset votes without recreating the activity; show "closed" state to lock voting
+- [x] DONE: Let host reset votes without recreating the activity; show "closed" state to lock voting
 - Show room expiry countdown on manager view (`expiresAt` already sent)
 - QR code for join URL on big screen
 - Tests for shared activity reducers
@@ -31,3 +31,20 @@
 ### Cross-cutting features (proposed)
 - **Hold results** (reveal gate): optional mode for *any* applicable display. Incoming votes/results still animate (counts, dots, tiles arriving), but the actual results (values, bar lengths, percentages, ranking) stay hidden/masked until the presenter presses "Release" in the manager UI. Implement as a generic room/activity flag (`held`) handled in `project` or a shared Display wrapper so each plugin opts in; server must not leak held results to voters/screen (project a masked view, keep activity-only motion data such as "a vote arrived"). Needs a per-plugin definition of what is "result" vs "activity".
 - **Accessibility display modes**: presenter-selectable high-contrast and colour-blind-safe palettes (plus patterns/shapes, not colour alone, for mood/poll/rating). Room-level setting synced to big screen and voters; centralise colours as theme tokens so all plugins respect it. Respect `prefers-contrast` as default.
+
+### Next activities (approved) — design filter
+Not a live-quiz system: spur-of-the-moment feedback and short interactions. Host starts in <10 s from one line of text or none; results readable in seconds. No scoring, rounds, names or prepared assets.
+
+- [x] **Pulse presets** (`mood` presets, not a new activity): pace (too fast / just right / too slow) and understanding (got it / unsure / lost).
+- [x] **Q&A** (`qa`): ideas variant. Ask + upvote, host marks answered / hides. Big screen = top question large, answered greyed. Anonymous.
+- [x] **Dot-voting** (`dots`): each user gets N dots to spread over options, stacking allowed (poll with stacked `maxVotes`).
+- [x] **Quick ranking** (`ranking`): drag to order 3–5 host items (typed inline); Borda aggregate, average rank shown.
+- [x] **Estimate** (`guess`): numeric submission; histogram + mean/median; host may optionally enter the true answer afterwards (`hostReduce`).
+- [x] **Live reactions overlay** (cross-cutting, not an activity): presenter toggle (like join/hold mode). When on, an emoji selector shows on every participant display across *all* activities; reactions float up on the big screen as a transient stream (no persistent counts), rate-limited server-side, emoji-only validation. Reuses VoteFlight-style motion.
+- [x] **Group maker** (`groups`): split joined users into groups of N (or N groups); big screen lists groups, each voter sees "You're in group 3". No names needed.
+- [x] **One-tap presets in `/new`**: e.g. Thumbs, 1–5, Pace, Understanding, Any questions? — launch a configured activity without a config form.
+- [x] **Close / reset votes** DONE: (cross-cutting, from Todo): host can lock voting ("closed" state shown to voters) and reset votes without recreating the activity. Generic via room layer where possible.
+- [x] **Per-activity icons** DONE (`plugins/icons.tsx`; `icon` required on `PluginUI`): every activity gets a representative, visually unique icon for the type picker, menus and buttons (and `/new` presets). Add `icon` to `PluginUI` (client only, so shared stays free of presentation) as a small inline SVG component in a consistent style (stroke weight, 24px grid, `currentColor` so it follows themes and high-contrast modes), not emoji, so it renders identically across devices. Cover all types: poll, ideas, wordcloud, answers, emoji, mood, rating, slider, matrix, sketch, picker, timer, qa, dots, ranking, guess, groups. Add a test or typecheck guard so a new plugin can't be registered without an icon.
+- [x] **Reactions short buffer**: the reactions overlay stores nothing, so a big screen opened or reloaded mid-session misses recent reactions. Keep a short server-side ring buffer per room (e.g. last ~5 s / ≤ 30 entries, in memory, dropped with the room) and replay it to a newly attached screen with original relative timing, skipping any already past. Cap size, never persist, and keep the existing whitelist and 700 ms rate limit.
+
+Rejected: quiz/leaderboard, names/check-in, scene, hotspot, sort-into-buckets, pairwise compare, yes/no+why (unclear classroom semantics).

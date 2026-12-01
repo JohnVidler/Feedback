@@ -10,6 +10,8 @@ export interface VoterProps<C = any, V = any, A = any> { config: C; view: V; sen
 export interface PluginUI {
   type: string
   name: string
+  /** Required inline-SVG icon (see icons.tsx); a plugin can't be registered without one. */
+  icon: ComponentType<{ className?: string }>
   blurb: string
   defaultConfig: unknown
   ConfigForm: ComponentType<ConfigProps>

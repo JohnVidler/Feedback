@@ -1,7 +1,9 @@
+import { MOOD_PRESETS } from '@feedback/shared'
 import type { MoodAction, MoodConfig, MoodValue, MoodView } from '@feedback/shared'
 import { Num, useFlyBetween } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { MoodIcon } from './icons.tsx'
 
 const defaultConfig: MoodConfig = { question: 'How are you feeling?', mode: 'traffic' }
 
@@ -12,7 +14,8 @@ const META: Record<MoodValue, { traffic: string; thumbs: string; label: string; 
   2: { traffic: '🟢', thumbs: '👍', label: 'Good', bg: 'bg-emerald-500', ring: 'border-emerald-500' },
 }
 const valuesFor = (m: MoodConfig['mode']): MoodValue[] => (m === 'thumbs' ? [0, 2] : [0, 1, 2])
-const icon = (m: MoodConfig['mode'], v: MoodValue) => (m === 'thumbs' ? META[v].thumbs : META[v].traffic)
+const icon = (c: MoodConfig, v: MoodValue) => (c.preset ? MOOD_PRESETS[c.preset].icons[v] : c.mode === 'thumbs' ? META[v].thumbs : META[v].traffic)
+const label = (c: MoodConfig, v: MoodValue) => (c.preset ? MOOD_PRESETS[c.preset].labels[v] : META[v].label)
 
 function ConfigForm({ config, onChange }: ConfigProps<MoodConfig>) {
   return (
@@ -31,7 +34,7 @@ function ConfigForm({ config, onChange }: ConfigProps<MoodConfig>) {
 
 function Display({ config, view, big }: DisplayProps<MoodConfig, MoodView>) {
   const vals = valuesFor(config.mode)
-  const traffic = config.mode === 'traffic'
+  const traffic = config.mode === 'traffic' || !!config.preset
   const tile = big ? (traffic ? 'h-14 w-14 text-5xl' : 'h-12 w-12 text-2xl') : traffic ? 'h-8 w-8 text-2xl' : 'h-6 w-6 text-xs'
   const fly = useFlyBetween<HTMLDivElement>([vals.map((v) => view.counts[v]).join(), config.mode])
   return (
@@ -43,11 +46,11 @@ function Display({ config, view, big }: DisplayProps<MoodConfig, MoodView>) {
           <div key={v} data-in className="flex flex-col items-center gap-3">
             <div className={`flex flex-wrap content-start justify-center ${big ? 'gap-2' : 'gap-1'}`}>
               {Array.from({ length: view.counts[v] }, (_, i) => (
-                <span key={i} data-col={v} className={`flex items-center justify-center rounded-md leading-none ${traffic ? '' : META[v].bg} ${tile}`} aria-hidden>{icon(config.mode, v)}</span>
+                <span key={i} data-col={v} className={`flex items-center justify-center rounded-md leading-none ${traffic || config.preset ? '' : META[v].bg} ${tile}`} aria-hidden>{icon(config, v)}</span>
               ))}
             </div>
             <div className={`font-bold ${big ? 'text-7xl' : 'text-2xl'}`}><Num value={view.counts[v]} /></div>
-            <div className={`opacity-70 ${big ? 'text-3xl' : 'text-sm'}`}>{icon(config.mode, v)} {META[v].label}</div>
+            <div className={`opacity-70 ${big ? 'text-3xl' : 'text-sm'}`}>{icon(config, v)} {label(config, v)}</div>
           </div>
         ))}
       </div>
@@ -65,12 +68,12 @@ function Voter({ config, view, send }: VoterProps<MoodConfig, MoodView, MoodActi
           <button
             key={v}
             onClick={() => send({ type: 'vote', value: v })}
-            aria-label={META[v].label}
+            aria-label={label(config, v)}
             aria-pressed={view.mine === v}
             className={`flex flex-1 flex-col items-center gap-1 rounded-2xl border-4 bg-white py-6 text-5xl transition active:scale-95 dark:bg-slate-900 ${view.mine === v ? META[v].ring : 'border-transparent opacity-70'}`}
           >
-            {icon(config.mode, v)}
-            <span className="text-sm font-semibold">{META[v].label}</span>
+            {icon(config, v)}
+            <span className="text-sm font-semibold">{label(config, v)}</span>
           </button>
         ))}
       </div>
@@ -79,4 +82,4 @@ function Voter({ config, view, send }: VoterProps<MoodConfig, MoodView, MoodActi
   )
 }
 
-export const moodUI: PluginUI = { type: 'mood', name: 'Mood meter', blurb: 'Traffic light or thumbs; a tile per person', defaultConfig, ConfigForm, Display, Voter }
+export const moodUI: PluginUI = { type: 'mood', icon: MoodIcon, name: 'Mood meter', blurb: 'Traffic light or thumbs; a tile per person', defaultConfig, ConfigForm, Display, Voter }

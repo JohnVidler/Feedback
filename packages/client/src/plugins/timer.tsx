@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { TimerConfig, TimerHostAction, TimerMode, TimerView } from '@feedback/shared'
 import { GhostButton, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { TimerIcon } from './icons.tsx'
 
 const defaultConfig: TimerConfig = { label: '', mode: 'countdown', seconds: 300 }
 const MODES: { id: TimerMode; label: string }[] = [
@@ -82,4 +83,4 @@ function Voter({ config, view }: VoterProps<TimerConfig, TimerView>) {
   return <Display config={config} view={view} users={0} big={false} />
 }
 
-export const timerUI: PluginUI = { type: 'timer', name: 'Timer', blurb: 'Countdown, count-up or wall clock on the big screen and phones', defaultConfig, ConfigForm, Display, Voter, noVoteFlight: true }
+export const timerUI: PluginUI = { type: 'timer', icon: TimerIcon, name: 'Timer', blurb: 'Countdown, count-up or wall clock on the big screen and phones', defaultConfig, ConfigForm, Display, Voter, noVoteFlight: true }

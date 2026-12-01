@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ANSWERS_PER_USER, ANSWER_MAX, type AnswersAction, type AnswersConfig, type AnswersHostAction, type AnswersView } from '@feedback/shared'
 import { Button, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { AnswersIcon } from './icons.tsx'
 
 const defaultConfig: AnswersConfig = { prompt: '' }
 
@@ -56,4 +57,4 @@ function Voter({ config, view, send }: VoterProps<AnswersConfig, AnswersView, An
   )
 }
 
-export const answersUI: PluginUI = { type: 'answers', name: 'Short answers', blurb: 'Free-text answers shown as cards; host can pin or delete', defaultConfig, ConfigForm, Display, Voter }
+export const answersUI: PluginUI = { type: 'answers', icon: AnswersIcon, name: 'Short answers', blurb: 'Free-text answers shown as cards; host can pin or delete', defaultConfig, ConfigForm, Display, Voter }

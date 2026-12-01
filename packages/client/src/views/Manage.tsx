@@ -65,6 +65,13 @@ export function Manage({ code }: { code: string }) {
         >
           {join ? 'Hide join info' : 'Show join info'}
         </button>
+        <button
+          aria-pressed={state.reactions}
+          onClick={() => socket?.emit('reactions:set', !state.reactions)}
+          className={`rounded-xl border font-semibold transition ${desktop ? 'px-3 py-1.5 text-sm' : 'px-4 py-2'} ${state.reactions ? 'border-pink-600 bg-pink-600 text-white' : 'border-slate-300 hover:border-pink-500 dark:border-slate-700'}`}
+        >
+          {state.reactions ? '🎉 Reactions on' : 'Reactions'}
+        </button>
       </div>
     </>
   )
@@ -80,7 +87,14 @@ export function Manage({ code }: { code: string }) {
             >
               {held ? '❓ Held — tap to reveal' : 'Hold answers'}
             </button>
-            <GhostButton onClick={() => { setHeld(false); socket?.emit('activity:start', { type: state.activity!.type, config: state.activity!.config }, () => {}) }}>↻ Reset</GhostButton>
+            <button
+              aria-pressed={state.closed}
+              onClick={() => socket?.emit('activity:close', !state.closed)}
+              className={`rounded-xl border px-4 py-2 font-semibold transition ${state.closed ? 'border-red-600 bg-red-600 text-white' : 'border-slate-300 hover:border-red-500 dark:border-slate-700'}`}
+            >
+              {state.closed ? '🔒 Closed — tap to reopen' : 'Close voting'}
+            </button>
+            <GhostButton onClick={() => { setHeld(false); socket?.emit('activity:reset') }}>↻ Reset votes</GhostButton>
           </div>
           <active.Display config={state.activity.config} view={state.activity.view} users={state.users} big={false} host={(a) => socket?.emit('activity:host', a)} />
           <div className="flex gap-2">
@@ -125,7 +139,7 @@ export function Manage({ code }: { code: string }) {
                       className={`flex w-full flex-col items-center px-3 py-1.5 text-center ${sel ? 'bg-indigo-50 dark:bg-slate-800' : 'hover:bg-indigo-50 dark:hover:bg-slate-800'}`}
                       onClick={() => choose(p)}
                     >
-                      <b className="font-semibold">{p.name}</b>
+                      <b className="inline-flex items-center gap-2 font-semibold"><p.icon className="size-5" />{p.name}</b>
                       {sel && <span className="pb-1 text-sm text-slate-500">{p.blurb}</span>}
                     </button>
                   </li>
@@ -134,7 +148,7 @@ export function Manage({ code }: { code: string }) {
             </ul>
           ) : plugins.map((p) => (
             <button key={p.type} className="rounded-xl border border-slate-300 p-4 text-left hover:border-indigo-500 dark:border-slate-700" onClick={() => choose(p)}>
-              <b className="block text-lg">{p.name}</b><span className="text-slate-500">{p.blurb}</span>
+              <b className="flex items-center gap-2 text-lg"><p.icon className="size-6" />{p.name}</b><span className="text-slate-500">{p.blurb}</span>
             </button>
           ))}
         </section>

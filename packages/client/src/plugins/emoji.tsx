@@ -4,6 +4,7 @@ import type { EmojiAction, EmojiConfig, EmojiView } from '@feedback/shared'
 import { reduced, useFlip } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { EmojiIcon } from './icons.tsx'
 
 const QUICK = ['👍', '❤️', '😂', '🎉', '😮', '🤔', '👏', '🔥', '😢', '🙌', '💡', '😴']
 const MORE = ['😀', '😍', '🥳', '😎', '🤯', '😡', '🙏', '💪', '👎', '👀', '🚀', '⭐', '✅', '❌', '💯', '☕', '🍕', '🌈', '🐱', '🐶', '🤝', '🎶', '😬', '🥲']
@@ -83,4 +84,4 @@ function Voter({ config, view, send }: VoterProps<EmojiConfig, EmojiView, EmojiA
   )
 }
 
-export const emojiUI: PluginUI = { type: 'emoji', name: 'Emoji cloud', blurb: 'Everyone sends emoji; the most-sent grow biggest', defaultConfig: { prompt: '' }, ConfigForm, Display, Voter }
+export const emojiUI: PluginUI = { type: 'emoji', icon: EmojiIcon, name: 'Emoji cloud', blurb: 'Everyone sends emoji; the most-sent grow biggest', defaultConfig: { prompt: '' }, ConfigForm, Display, Voter }

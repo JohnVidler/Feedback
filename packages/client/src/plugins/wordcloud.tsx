@@ -5,6 +5,7 @@ import { COLORS } from '../components/charts.tsx'
 import { reduced, useFlip } from '../components/anim.tsx'
 import { Button, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { WordcloudIcon } from './icons.tsx'
 
 function ConfigForm({ config, onChange }: ConfigProps<WordCloudConfig>) {
   return <input className={inputCls} placeholder="Prompt (e.g. How do you feel about today?)" value={config.prompt} onChange={(e) => onChange({ prompt: e.target.value })} />
@@ -121,4 +122,4 @@ function Voter({ config, view, send }: VoterProps<WordCloudConfig, WordCloudView
   )
 }
 
-export const wordcloudUI: PluginUI = { type: 'wordcloud', name: 'Word cloud', blurb: 'Sentences are split into words and shown as a live cloud', defaultConfig: { prompt: '' }, ConfigForm, Display, Voter }
+export const wordcloudUI: PluginUI = { type: 'wordcloud', icon: WordcloudIcon, name: 'Word cloud', blurb: 'Sentences are split into words and shown as a live cloud', defaultConfig: { prompt: '' }, ConfigForm, Display, Voter }

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { Server } from 'socket.io'
-import { activities, type ClientToServer, type ServerToClient } from '@feedback/shared'
+import { activities, REACTION_BUFFER_MAX, REACTION_BUFFER_MS, REACTION_EMOJIS, REACTION_MIN_GAP_MS, type ClientToServer, type ServerToClient } from '@feedback/shared'
 import { isBad } from './badwords.ts'
 import { createRoom, getRoom, touchPresence, viewFor, type Room } from './rooms.ts'
 
@@ -85,6 +85,7 @@ io.on('connection', (socket) => {
     try {
       const config = def.parseConfig(p.config)
       room.activity = { type: def.type, config, state: def.init(config) }
+      room.closed = false
       scheduleBroadcast(room)
       cb({ ok: true })
     } catch (e) {
@@ -95,6 +96,19 @@ io.on('connection', (socket) => {
   socket.on('activity:stop', () => {
     if (!room || !isHost()) return
     room.activity = null
+    room.closed = false
+    scheduleBroadcast(room)
+  })
+
+  socket.on('activity:close', (closed) => {
+    if (!room || !isHost()) return
+    room.closed = closed === true
+    scheduleBroadcast(room)
+  })
+
+  socket.on('activity:reset', () => {
+    if (!room?.activity || !isHost()) return
+    room.activity.state = activities[room.activity.type].init(room.activity.config)
     scheduleBroadcast(room)
   })
 
@@ -108,9 +122,37 @@ io.on('connection', (socket) => {
     }
   })
 
+  socket.on('reactions:set', (on) => {
+    if (!room || !isHost()) return
+    room.reactions = on === true
+    if (!room.reactions) { room.lastReaction.clear(); room.recentReactions = [] }
+    scheduleBroadcast(room)
+  })
+
+  socket.on('reactions:replay', () => {
+    if (!room?.reactions || !isHost()) return
+    const now = Date.now()
+    const rs = room.recentReactions.filter((r) => now - r.at < REACTION_BUFFER_MS).map((r) => ({ id: r.id, emoji: r.emoji, age: now - r.at }))
+    if (rs.length) socket.emit('reaction:replay', rs)
+  })
+
+  socket.on('reaction:send', (emoji, cb) => {
+    const conn = room?.conns.get(socket.id)
+    if (!room?.reactions || !conn?.clientId || conn.host) return cb?.({ ok: false, error: 'Reactions are off' })
+    if (typeof emoji !== 'string' || !(REACTION_EMOJIS as readonly string[]).includes(emoji)) return cb?.({ ok: false, error: 'Invalid reaction' })
+    const now = Date.now()
+    if (now - (room.lastReaction.get(conn.clientId) ?? 0) < REACTION_MIN_GAP_MS) return cb?.({ ok: false, error: 'Slow down' })
+    room.lastReaction.set(conn.clientId, now)
+    const id = room.reactionSeq++
+    room.recentReactions = [...room.recentReactions.filter((r) => now - r.at < REACTION_BUFFER_MS), { id, emoji, at: now }].slice(-REACTION_BUFFER_MAX)
+    for (const [sid, c] of room.conns) if (c.host) io.sockets.sockets.get(sid)?.emit('reaction', { id, emoji })
+    cb?.({ ok: true })
+  })
+
   socket.on('activity:act', (action, cb) => {
     const conn = room?.conns.get(socket.id)
     if (!room?.activity || !conn?.clientId || conn.host) return
+    if (room.closed) return cb?.({ ok: false, error: 'Voting is closed.' })
     const def = activities[room.activity.type]
     // Deliberately vague: never reveal which word matched, or the list.
     if (def.texts?.(action).some(isBad)) return cb?.({ ok: false, error: 'Please keep it friendly — that message wasn’t sent. Try different wording.' })

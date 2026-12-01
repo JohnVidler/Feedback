@@ -11,7 +11,7 @@ export function questionOf(config: unknown): string | null {
 export function responseTotal(type: string, view: any): number | null {
   if (!view) return null
   switch (type) {
-    case 'poll': case 'mood': case 'rating': case 'slider': case 'matrix': case 'wordcloud': return view.total ?? null
+    case 'poll': case 'dots': case 'mood': case 'rating': case 'guess': case 'slider': case 'matrix': case 'wordcloud': return view.total ?? null
     case 'ideas': return view.voters ?? null
     case 'answers': return view.items?.length ?? null
     case 'emoji': return view.emojis?.reduce((a: number, e: { count: number }) => a + e.count, 0) ?? null

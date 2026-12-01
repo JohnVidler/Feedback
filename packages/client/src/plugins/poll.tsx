@@ -3,6 +3,7 @@ import { BarChart, PieChart } from '../components/charts.tsx'
 import { Num } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { PollIcon } from './icons.tsx'
 
 const defaultConfig: PollConfig = { question: '', options: ['Yes', 'No', 'Not sure'], chart: 'bar', maxVotes: 1 }
 
@@ -68,4 +69,4 @@ function Voter({ config, view, send }: VoterProps<PollConfig, PollView, PollActi
   )
 }
 
-export const pollUI: PluginUI = { type: 'poll', name: 'Poll', blurb: 'One vote each by default (or up to n; changeable), shown as a bar or pie chart', defaultConfig, ConfigForm, Display, Voter }
+export const pollUI: PluginUI = { type: 'poll', icon: PollIcon, name: 'Poll', blurb: 'One vote each by default (or up to n; changeable), shown as a bar or pie chart', defaultConfig, ConfigForm, Display, Voter }

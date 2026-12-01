@@ -3,6 +3,7 @@ import type { PickerAction, PickerConfig, PickerSpin, PickerView } from '@feedba
 import { reduced } from '../components/anim.tsx'
 import { Button, GhostButton, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
+import { PickerIcon } from './icons.tsx'
 
 const SPIN_MS = 4500 // keep pace: never longer than 5 s
 const mod = (a: number, n: number) => ((a % n) + n) % n
@@ -134,7 +135,7 @@ function Voter({ config, view, send }: VoterProps<PickerConfig, PickerView, Pick
 }
 
 export const pickerUI: PluginUI = {
-  type: 'picker', name: 'Random picker', blurb: 'Spin a drum to pick someone at random',
+  type: 'picker', icon: PickerIcon, name: 'Random picker', blurb: 'Spin a drum to pick someone at random',
   defaultConfig: { prompt: '', source: 'voters', names: [], noRepeat: true },
   ConfigForm, Display, Voter,
 }
