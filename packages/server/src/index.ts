@@ -5,7 +5,7 @@ import express from 'express'
 import { Server } from 'socket.io'
 import { activities, REACTION_BUFFER_MAX, REACTION_BUFFER_MS, REACTION_EMOJIS, REACTION_MIN_GAP_MS, type ClientToServer, type ServerToClient } from '@feedback/shared'
 import { isBad } from './badwords.ts'
-import { createRoom, getRoom, touchPresence, viewFor, type Room } from './rooms.ts'
+import { createRoom, getRoom, log, touchPresence, userCount, viewFor, type Room } from './rooms.ts'
 
 const app = express()
 const http = createServer(app)
@@ -43,13 +43,16 @@ io.on('connection', (socket) => {
     leave()
     room = r
     r.conns.set(socket.id, { clientId, host })
+    log(`room ${r.code} join: ${host ? 'host/screen' : `voter ${clientId?.slice(0, 8)}`} (${r.conns.size} conns, ${userCount(r)} users)`)
     void socket.join(r.code)
     touchPresence(r, onExpire)
     scheduleBroadcast(r)
   }
   const leave = () => {
     if (!room) return
+    const conn = room.conns.get(socket.id)
     room.conns.delete(socket.id)
+    log(`room ${room.code} leave: ${conn?.host ? 'host/screen' : `voter ${conn?.clientId?.slice(0, 8)}`} (${room.conns.size} conns, ${userCount(room)} users)`)
     touchPresence(room, onExpire)
     scheduleBroadcast(room)
     room = undefined
@@ -86,6 +89,7 @@ io.on('connection', (socket) => {
       const config = def.parseConfig(p.config)
       room.activity = { type: def.type, config, state: def.init(config) }
       room.closed = false
+      log(`room ${room.code} activity started: ${def.type}`)
       scheduleBroadcast(room)
       cb({ ok: true })
     } catch (e) {
@@ -95,6 +99,7 @@ io.on('connection', (socket) => {
 
   socket.on('activity:stop', () => {
     if (!room || !isHost()) return
+    if (room.activity) log(`room ${room.code} activity stopped: ${room.activity.type}`)
     room.activity = null
     room.closed = false
     scheduleBroadcast(room)
@@ -168,4 +173,4 @@ io.on('connection', (socket) => {
 })
 
 const port = Number(process.env.PORT ?? 3000)
-http.listen(port, () => console.log(`listening on :${port}`))
+http.listen(port, () => log(`listening on :${port}`))

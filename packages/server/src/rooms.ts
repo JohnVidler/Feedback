@@ -23,6 +23,9 @@ export interface Room {
 
 const rooms = new Map<string, Room>()
 
+/** Timestamped server event log (lifecycle events only; never per-vote). */
+export const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`)
+
 export const getRoom = (code: string) => rooms.get(code)
 
 export function createRoom(onExpire: (r: Room, reason: string) => void): Room | null {
@@ -33,12 +36,16 @@ export function createRoom(onExpire: (r: Room, reason: string) => void): Room | 
   room.maxTimer = setTimeout(() => destroy(room, 'Room time limit reached', onExpire), ROOM_MAX_AGE_MS)
   room.emptyTimer = setTimeout(() => destroy(room, 'Room empty', onExpire), ROOM_EMPTY_GRACE_MS)
   rooms.set(code, room)
+  log(`room ${code} created (${rooms.size} active)`)
   return room
 }
 
 function destroy(room: Room, reason: string, onExpire: (r: Room, reason: string) => void) {
   clearTimeout(room.emptyTimer); clearTimeout(room.maxTimer)
-  if (rooms.delete(room.code)) onExpire(room, reason)
+  if (rooms.delete(room.code)) {
+    log(`room ${room.code} destroyed: ${reason} (age ${Math.round((Date.now() - room.createdAt) / 1000)}s, ${rooms.size} active)`)
+    onExpire(room, reason)
+  }
 }
 
 /** Call after a conn is added/removed. Starts or cancels the empty-room countdown. */
