@@ -24,3 +24,28 @@ export const Page = ({ children }: { children: ReactNode }) => (
 export const Notice = ({ children }: { children: ReactNode }) => (
   <Page><p className="m-auto text-center text-xl text-slate-500">{children}</p></Page>
 )
+
+/** Accessible toggle switch (role=switch) with an inline label. */
+export const Switch = ({ checked, onChange, label, color = 'bg-indigo-600', className = '' }: {
+  checked: boolean
+  onChange: (v: boolean) => void
+  label: ReactNode
+  color?: string
+  className?: string
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    onClick={() => onChange(!checked)}
+    className={`inline-flex items-center gap-2 py-1 text-sm font-medium ${className}`}
+  >
+    <span className={`relative h-6 w-12 shrink-0 rounded-md border border-black/10 transition-colors dark:border-white/10 ${checked ? color : 'bg-slate-300 dark:bg-slate-700'}`}>
+      <span className={`absolute inset-y-0.5 left-0.5 w-5 rounded-sm bg-white shadow transition-transform ${checked ? 'translate-x-6' : ''}`} />
+    </span>
+    <span>{label}</span>
+  </button>
+)
+
+/** Sticky-note palette shared by every post-it style rendering (pair with the `font-note` class). */
+export const NOTE_COLOURS = ['bg-yellow-200', 'bg-pink-200', 'bg-sky-200', 'bg-lime-200', 'bg-orange-200', 'bg-violet-200']

@@ -38,7 +38,7 @@ function Display({ config, view, big, host }: DisplayProps<GroupsConfig, GroupsV
           ))}
         </div>
       )}
-      <p className={`opacity-60 ${big ? 'text-3xl' : ''}`}>{view.total} {view.total === 1 ? 'person' : 'people'} in {view.counts.length} groups</p>
+      <p className={`mt-4 text-center opacity-40 ${big ? 'text-3xl' : ''}`}>{view.total} {view.total === 1 ? 'person' : 'people'} in {view.counts.length} groups</p>
       {host && <div><Button disabled={!view.total} onClick={() => host({ type: 'reshuffle' })}>Reshuffle</Button></div>}
     </div>
   )

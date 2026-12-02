@@ -10,7 +10,7 @@ const defaultConfig: PollConfig = { question: '', options: ['Yes', 'No', 'Not su
 const stepCls = 'h-11 w-11 rounded-xl border border-slate-300 text-2xl font-semibold leading-none transition hover:border-indigo-400 active:scale-95 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700'
 
 function ConfigForm({ config, onChange }: ConfigProps<PollConfig>) {
-  const setVotes = (n: number) => onChange({ ...config, maxVotes: Math.min(8, Math.max(1, Math.floor(n) || 1)) })
+  const setVotes = (n: number) => onChange({ ...config, maxVotes: Math.min(99, Math.max(1, Math.floor(n) || 1)) })
   return (
     <div className="space-y-3">
       <input className={inputCls} placeholder="Question" value={config.question} onChange={(e) => onChange({ ...config, question: e.target.value })} />
@@ -19,8 +19,8 @@ function ConfigForm({ config, onChange }: ConfigProps<PollConfig>) {
         Votes per person
         <div className="flex items-center gap-2">
           <button type="button" aria-label="Fewer votes" disabled={config.maxVotes <= 1} onClick={() => setVotes(config.maxVotes - 1)} className={stepCls}>−</button>
-          <input type="number" min={1} max={8} className={`${inputCls} !w-16 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`} value={config.maxVotes} onChange={(e) => setVotes(Number(e.target.value))} />
-          <button type="button" aria-label="More votes" disabled={config.maxVotes >= 8} onClick={() => setVotes(config.maxVotes + 1)} className={stepCls}>+</button>
+          <input type="number" min={1} max={99} className={`${inputCls} !w-16 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`} value={config.maxVotes} onChange={(e) => setVotes(Number(e.target.value))} />
+          <button type="button" aria-label="More votes" disabled={config.maxVotes >= 99} onClick={() => setVotes(config.maxVotes + 1)} className={stepCls}>+</button>
         </div>
       </div>
       <div className="flex gap-2">
@@ -40,7 +40,7 @@ function Display({ config, view, big }: DisplayProps<PollConfig, PollView>) {
     <div className="flex w-full flex-col gap-6">
       <h2 data-in className={`font-bold ${big ? 'text-6xl' : 'text-xl'}`}>{config.question}</h2>
       <Chart labels={config.options} counts={view.counts} big={big} />
-      <p data-in className={`opacity-60 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
+      <p data-in className={`mt-4 text-center opacity-40 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
     </div>
   )
 }

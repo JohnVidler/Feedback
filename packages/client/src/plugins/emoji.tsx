@@ -19,21 +19,27 @@ const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >
 function Item({ emoji, count, size, seen }: { emoji: string; count: number; size: number; seen: Set<string> }) {
   const ref = useRef<HTMLSpanElement>(null)
   const prev = useRef(count)
+  const prevSize = useRef(size)
   useEffect(() => {
     const el = ref.current
-    if (!el || reduced()) { seen.add(emoji); return }
+    const ratio = prevSize.current / size
+    if (!el || reduced()) { seen.add(emoji); prevSize.current = size; return }
     if (!seen.has(emoji) && seen.size > 0) {
       const a = hash(emoji) % 4
       const far = Math.max(innerWidth, innerHeight)
       const [x, y] = [[-far, 0], [far, 0], [0, -far], [0, far]][a]
       animate(el, { translateX: [x, 0], translateY: [y, 0], rotate: [a % 2 ? 180 : -180, 0], opacity: [0, 1], duration: 1100, ease: 'outBack' })
-    } else if (count > prev.current) {
-      animate(el, { scale: [1.35, 1], duration: 500, ease: 'outBack' })
+    } else if (count > prev.current || Math.abs(ratio - 1) > 0.005) {
+      // Layout jumps to the new size at once (so the FLIP in `Cloud` measures true positions);
+      // the glyph eases from its old visual size via transform, with only a gentle swell on a new vote.
+      const swell = count > prev.current ? 1.08 : 1
+      animate(el, { scale: [ratio * swell, 1], duration: 200, ease: 'outCubic' })
     }
     seen.add(emoji)
     prev.current = count
-  }, [emoji, count, seen])
-  return <span ref={ref} className="inline-block leading-none transition-[font-size] duration-700 ease-out" style={{ fontSize: `${size}rem` }}>{emoji}</span>
+    prevSize.current = size
+  }, [emoji, count, size, seen])
+  return <span ref={ref} className="inline-block leading-none" style={{ fontSize: `${size}rem` }}>{emoji}</span>
 }
 
 function Cloud({ emojis, big }: { emojis: EmojiView['emojis']; big: boolean }) {

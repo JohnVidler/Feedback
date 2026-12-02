@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { animate } from 'animejs'
 import type { IdeasAction, IdeasConfig, IdeasHostAction, IdeasView } from '@feedback/shared'
 import { Num, reduced, useFlip, useGlide } from '../components/anim.tsx'
-import { Button, inputCls } from '../components/ui.tsx'
+import { Button, NOTE_COLOURS, inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
 import { IdeasIcon } from './icons.tsx'
 
@@ -88,8 +88,6 @@ function edgePoint() {
   }
 }
 
-const COLOURS = ['bg-yellow-200', 'bg-pink-200', 'bg-sky-200', 'bg-lime-200', 'bg-orange-200', 'bg-violet-200']
-
 function Notes({ config, view }: { config: IdeasConfig; view: IdeasView }) {
   const shown = view.points.slice(0, config.top)
   const max = Math.max(1, ...shown.map((p) => p.votes))
@@ -105,10 +103,10 @@ function Notes({ config, view }: { config: IdeasConfig; view: IdeasView }) {
         return (
           <div
             key={p.id} data-flip={p.id} data-note={p.id}
-            className={`flex flex-col justify-between rounded-sm p-[1.5vmin] font-semibold text-slate-900 shadow-xl transition-[width,height,font-size,opacity] duration-700 ease-out ${COLOURS[p.id % COLOURS.length]}`}
-            style={{ width: `${size}vmin`, minHeight: `${size * 0.8}vmin`, fontSize: `${size * 0.14}vmin`, opacity: fade(i, shown.length), rotate: `${((p.id * 37) % 7) - 3}deg` }}
+            className={`flex flex-col justify-between note p-[1.5vmin] font-note leading-none text-slate-900 shadow-xl transition-[width,height,font-size,opacity] duration-700 ease-out ${NOTE_COLOURS[p.id % NOTE_COLOURS.length]} note-${p.id % 3}`}
+            style={{ width: `${size}vmin`, minHeight: `${size * 0.8}vmin`, fontSize: `${size * 0.17}vmin`, opacity: fade(i, shown.length), rotate: `${((p.id * 37) % 7) - 3}deg` }}
           >
-            <span className="break-words leading-tight">{p.text}</span>
+            <span className="break-words text-center leading-tight">{p.text}</span>
             <span className="self-end font-black tabular-nums opacity-70" style={{ fontSize: '1.6em' }}>▲ <Num value={p.votes} /></span>
           </div>
         )

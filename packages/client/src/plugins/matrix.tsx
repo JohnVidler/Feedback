@@ -1,5 +1,5 @@
 import { MATRIX_MAX, MATRIX_MIN, type MatrixAction, type MatrixConfig, type MatrixView } from '@feedback/shared'
-import { Num } from '../components/anim.tsx'
+import { Num, Roll } from '../components/anim.tsx'
 import { inputCls } from '../components/ui.tsx'
 import type { ConfigProps, DisplayProps, PluginUI, VoterProps } from './types.ts'
 import { MatrixIcon } from './icons.tsx'
@@ -55,12 +55,12 @@ function Display({ config, view, big }: DisplayProps<MatrixConfig, MatrixView>) 
           return (
             <div key={`${x},${y}`} className={`flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-lg bg-slate-500/10 font-bold ${big ? 'text-5xl' : 'text-lg'} ${centre(x, y)}`}
               style={n ? { backgroundColor: `rgb(99 102 241 / ${0.25 + 0.75 * (n / max)})`, color: n / max > 0.5 ? '#fff' : undefined } : undefined}>
-              {n > 0 && <Num value={n} />}
+              <Roll value={n} />
             </div>
           )
         }} />
       </div>
-      <p data-in className={`opacity-60 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
+      <p data-in className={`mt-4 text-center opacity-40 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
     </div>
   )
 }

@@ -43,6 +43,48 @@ export function Num({ value }: { value: number }) {
   return <>{Math.round(useTween(value, 500))}</>
 }
 
+const ROLL_LH = 1.1 // em per strip cell
+/** Strip cells: 0 = blank, 1–9, 10 = "0". Leading zeros sit on the blank cell, so rolling to zero ends on an empty tile. */
+const ROLL_CELLS = ['', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
+
+function RollDigit({ cell }: { cell: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const cur = useRef({ y: cell })
+  const set = (y: number) => { if (ref.current) ref.current.style.transform = `translateY(${-y * ROLL_LH}em)` }
+  useLayoutEffect(() => {
+    const from = cur.current.y
+    if (from === cell) { set(cell); return }
+    if (reduced()) { cur.current.y = cell; set(cell); return }
+    const a = animate(cur.current, { y: cell, duration: 250 + 90 * Math.min(Math.abs(cell - from), 9), ease: 'inOutQuad', onUpdate: () => set(cur.current.y) })
+    return () => { a.pause() }
+  }, [cell])
+  return (
+    <span aria-hidden className="inline-block w-[0.62em] overflow-hidden text-center align-middle" style={{ height: `${ROLL_LH}em`, lineHeight: `${ROLL_LH}em` }}>
+      <span ref={ref} className="block will-change-transform" style={{ transform: `translateY(${-cur.current.y * ROLL_LH}em)` }}>
+        {ROLL_CELLS.map((c, i) => <span key={i} className="block" style={{ height: `${ROLL_LH}em` }}>{c}</span>)}
+      </span>
+    </span>
+  )
+}
+
+/** Mechanical-counter number: each digit is a vertical strip that rolls up/down; 0 shows as blank. */
+export function Roll({ value }: { value: number }) {
+  const n = Math.max(0, Math.round(value))
+  const str = String(n)
+  const cols = useRef(1)
+  cols.current = Math.max(cols.current, str.length) // keep emptied columns so they roll to blank instead of vanishing
+  return (
+    <span role="text" aria-label={str} className="inline-flex tabular-nums">
+      {Array.from({ length: cols.current }, (_, i) => {
+        const pos = cols.current - 1 - i // 0 = units column
+        const d = pos < str.length ? str[str.length - 1 - pos] : ''
+        const cell = n === 0 ? 0 : d === '' ? 0 : d === '0' ? 10 : Number(d)
+        return <RollDigit key={pos} cell={cell} />
+      })}
+    </span>
+  )
+}
+
 /** Width (0-100%) that glides to `pct`. Replaces CSS `transition: width` so easing matches the rest. */
 export function useGlide<T extends HTMLElement>(pct: number) {
   const ref = useRef<T>(null)

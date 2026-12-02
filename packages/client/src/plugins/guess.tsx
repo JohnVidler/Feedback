@@ -42,13 +42,18 @@ function Display({ config, view, big, host }: DisplayProps<GuessConfig, GuessVie
         <span className={`absolute -top-1 -translate-x-1/2 -translate-y-full whitespace-nowrap font-semibold ${big ? 'text-3xl' : 'text-xs'}`}>{label}</span>
       </div>
     )
+  const showErr = view.mean !== null && view.answer !== null && view.answer !== 0 && view.bins.length > 0
+  const errPct = showErr ? (Math.abs(view.mean! - view.answer!) / Math.abs(view.answer!)) * 100 : 0
+  const errFrom = showErr ? pos(view.mean!) : 0
+  const errTo = showErr ? pos(view.answer!) : 0
+  const errRight = errTo >= errFrom
+  const head = big ? 14 : 8
   return (
     <div className="flex w-full flex-col gap-6">
       <h2 data-in className={`font-bold ${big ? 'text-6xl' : 'text-xl'}`}>{config.question}</h2>
       <div data-in className={`flex flex-wrap items-baseline gap-x-10 gap-y-2 ${big ? 'text-4xl' : 'text-base'}`}>
         <span>Mean <b className="tabular-nums">{fmt(view.mean)}{u}</b></span>
         <span>Median <b className="tabular-nums">{fmt(view.median)}{u}</b></span>
-        {view.answer !== null && <span className="text-emerald-500">Answer <b className="tabular-nums">{fmt(view.answer)}{u}</b></span>}
         <span className="opacity-60"><Num value={view.total} /> guess{view.total === 1 ? '' : 'es'}</span>
       </div>
       <div className={`relative mt-8 ${big ? 'h-96' : 'h-40'}`}>
@@ -62,9 +67,40 @@ function Display({ config, view, big, host }: DisplayProps<GuessConfig, GuessVie
         </div>
         {mark(view.mean, 'bg-amber-400', 'mean')}
         {mark(view.answer, 'bg-emerald-500', 'answer')}
+        {showErr && (
+          <div className="pointer-events-none absolute" style={{ left: `${Math.min(errFrom, errTo)}%`, width: `${Math.abs(errTo - errFrom)}%`, top: big ? '12%' : '10%' }}>
+            <div className="relative flex items-center" style={{ height: head * 2 }}>
+              <div className="h-1 w-full rounded bg-rose-500" />
+              <div
+                className="absolute"
+                style={{
+                  top: 0,
+                  [errRight ? 'right' : 'left']: 0,
+                  borderTop: `${head}px solid transparent`,
+                  borderBottom: `${head}px solid transparent`,
+                  [errRight ? 'borderLeft' : 'borderRight']: `${head * 1.5}px solid #f43f5e`,
+                }}
+              />
+            </div>
+            <div className="absolute left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-white/80 px-2 font-bold text-rose-500 dark:bg-slate-900/80" style={{ top: 0 }}>
+              <span className={big ? 'text-4xl' : 'text-sm'}>{fmt(errPct)}% error</span>
+            </div>
+          </div>
+        )}
       </div>
       {view.bins.length > 0 && (
         <div className={`flex justify-between tabular-nums opacity-70 ${big ? 'text-3xl' : 'text-xs'}`}><span>{fmt(lo)}</span><span>{fmt(hi)}</span></div>
+      )}
+      {view.answer !== null && (
+        <div data-in className="w-full text-center" style={{ containerType: 'inline-size' }}>
+          <div className={`font-semibold uppercase tracking-widest text-slate-400 ${big ? 'text-3xl' : 'text-xs'}`}>Answer</div>
+          <div
+            className="whitespace-nowrap font-bold leading-tight tabular-nums text-emerald-500"
+            style={{ fontSize: `min(${big ? '9rem' : '2.5rem'}, ${(100 / Math.max(1, `${fmt(view.answer)}${u}`.length * 0.62)).toFixed(2)}cqw)` }}
+          >
+            {fmt(view.answer)}{u}
+          </div>
+        </div>
       )}
       {host && <HostAnswer view={view} host={host} />}
     </div>

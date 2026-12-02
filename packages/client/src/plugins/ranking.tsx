@@ -29,7 +29,7 @@ function Display({ config, view, big }: DisplayProps<RankingConfig, RankingView>
           </li>
         ))}
       </ol>
-      <p data-in className={`opacity-60 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> ranking{view.total === 1 ? '' : 's'}</p>
+      <p data-in className={`mt-4 text-center opacity-40 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> ranking{view.total === 1 ? '' : 's'}</p>
     </div>
   )
 }

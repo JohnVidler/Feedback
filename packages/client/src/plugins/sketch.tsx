@@ -22,25 +22,36 @@ function ConfigForm({ config, onChange }: ConfigProps<SketchConfig>) {
 }
 
 const S = 16 // canvas pixels per art pixel (room for the glow)
+const GLOW_MS = 8000 // how long a freshly placed pixel's glow takes to fade out
 const rgba = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
 
 function Canvas({ view, sel, onPick, onPlace, overlay, className = '' }: { view: SketchView; sel?: { x: number; y: number } | null; onPick?: (x: number, y: number) => void; onPlace?: (x: number, y: number) => void; overlay?: ReactNode; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const n = view.size
-  useEffect(() => {
+  const prev = useRef<string | null>(null)
+  const born = useRef(new Map<number, number>()) // cell index -> placement time (ms)
+  const raf = useRef(0)
+  const draw = useRef<() => void>(() => {})
+  draw.current = () => {
     const c = ref.current?.getContext('2d')
     if (!c) return
+    const now = performance.now()
     c.fillStyle = '#ffffff'
     c.fillRect(0, 0, n * S, n * S)
-    // Background layer: soft overspill around every pixel.
+    // Background layer: soft overspill that fades out after placement.
+    let live = false
     for (let i = 0; i < view.pixels.length; i++) {
       const ch = view.pixels[i]
       if (ch === '.') continue
       const col = PALETTE[parseInt(ch, 16)]
-      if (!col) continue
+      const t = born.current.get(i)
+      if (!col || t === undefined) continue
+      const k = 1 - (now - t) / GLOW_MS
+      if (k <= 0) { born.current.delete(i); continue }
+      live = true
       const cx = (i % n + 0.5) * S, cy = (Math.floor(i / n) + 0.5) * S, r = S * 1.4
       const g = c.createRadialGradient(cx, cy, S * 0.3, cx, cy, r)
-      g.addColorStop(0, rgba(col, 0.5))
+      g.addColorStop(0, rgba(col, 0.5 * k))
       g.addColorStop(1, rgba(col, 0))
       c.fillStyle = g
       c.fillRect(cx - r, cy - r, r * 2, r * 2)
@@ -52,6 +63,18 @@ function Canvas({ view, sel, onPick, onPlace, overlay, className = '' }: { view:
       c.fillStyle = PALETTE[parseInt(ch, 16)] ?? '#000'
       c.fillRect((i % n) * S, Math.floor(i / n) * S, S, S)
     }
+    if (live) raf.current = requestAnimationFrame(() => draw.current())
+  }
+  useEffect(() => {
+    const old = prev.current
+    prev.current = view.pixels
+    if (old !== null && old.length === view.pixels.length) {
+      const now = performance.now()
+      for (let i = 0; i < view.pixels.length; i++) if (view.pixels[i] !== old[i]) born.current.set(i, now)
+    } else born.current.clear() // first load / resize: no glow for existing pixels
+    cancelAnimationFrame(raf.current)
+    draw.current()
+    return () => cancelAnimationFrame(raf.current)
   }, [view.pixels, n])
   const at = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) => {
     const r = e.currentTarget.getBoundingClientRect()

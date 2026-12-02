@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { Button, GhostButton, Notice, Page } from '../components/ui.tsx'
+import { Button, GhostButton, Notice, Page, Switch } from '../components/ui.tsx'
 import { getHostKey, joinHost, useRoom } from '../net.ts'
+import { ReactionStream } from '../components/reactions.tsx'
 import { useHoldMode, useJoinMode, useJoinQr } from './Screen.tsx'
 import { pluginByType, plugins } from '../plugins/index.ts'
 import type { PluginUI } from '../plugins/types.ts'
@@ -32,6 +33,7 @@ export function Manage({ code }: { code: string }) {
   const [formError, setFormError] = useState<string | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [layout, toggleLayout] = useLayout()
+  const [menu, setMenu] = useState(false)
 
   if (!getHostKey(code)) return <Notice>This browser doesn’t manage room {code}.</Notice>
   if (error) return <Notice>{error}</Notice>
@@ -51,57 +53,52 @@ export function Manage({ code }: { code: string }) {
 
   const desktop = layout === 'desktop'
   const header: ReactNode = (
+    <section className={`rounded-2xl bg-indigo-600 text-center text-white ${desktop ? 'p-3' : 'p-6'}`}>
+      <p className={`opacity-80 ${desktop ? 'text-sm' : ''}`}>Join at {joinUrl} with code</p>
+      <p className={`font-black tracking-widest ${desktop ? 'text-5xl' : 'text-7xl'}`}>{code}</p>
+      <p className={desktop ? 'text-sm' : 'mt-2 text-xl'}>{state.users} connected</p>
+    </section>
+  )
+
+  const switches = (
     <>
-      <section className={`rounded-2xl bg-indigo-600 text-center text-white ${desktop ? 'p-3' : 'p-6'}`}>
-        <p className={`opacity-80 ${desktop ? 'text-sm' : ''}`}>Join at {joinUrl} with code</p>
-        <p className={`font-black tracking-widest ${desktop ? 'text-5xl' : 'text-7xl'}`}>{code}</p>
-        <p className={desktop ? 'text-sm' : 'mt-2 text-xl'}>{state.users} connected</p>
-      </section>
-      <div className="flex gap-2">
-        <Button className={`flex-1 ${desktop ? '!px-3 !py-1.5 !text-base' : ''}`} onClick={openScreen}>Open big screen ↗</Button>
-        <button
-          aria-pressed={join}
-          onClick={() => setJoin(!join)}
-          className={`rounded-xl border font-semibold transition ${desktop ? 'px-3 py-1.5 text-sm' : 'px-4 py-2'} ${join ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 hover:border-indigo-500 dark:border-slate-700'}`}
-        >
-          {join ? 'Hide join info' : 'Show join info'}
-        </button>
-        <button
-          aria-pressed={qr}
-          onClick={() => setQr(!qr)}
-          className={`rounded-xl border font-semibold transition ${desktop ? 'px-3 py-1.5 text-sm' : 'px-4 py-2'} ${qr ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 hover:border-indigo-500 dark:border-slate-700'}`}
-        >
-          {qr ? 'QR on' : 'QR code'}
-        </button>
-        <button
-          aria-pressed={state.reactions}
-          onClick={() => socket?.emit('reactions:set', !state.reactions)}
-          className={`rounded-xl border font-semibold transition ${desktop ? 'px-3 py-1.5 text-sm' : 'px-4 py-2'} ${state.reactions ? 'border-pink-600 bg-pink-600 text-white' : 'border-slate-300 hover:border-pink-500 dark:border-slate-700'}`}
-        >
-          {state.reactions ? '🎉 Reactions on' : 'Reactions'}
-        </button>
-      </div>
+      <span className="inline-flex flex-wrap items-center gap-x-2">
+        <Switch checked={join} onChange={setJoin} label="Show join info" />
+        <span className="text-sm text-slate-500 dark:text-slate-400">with a</span>
+        <Switch className={join ? '' : 'opacity-50'} checked={qr} onChange={setQr} label="QR code" />
+      </span>
+      <span className="relative inline-flex">
+        <Switch checked={state.reactions} onChange={(v) => socket?.emit('reactions:set', v)} color="bg-pink-600" label="🎉 Reactions" />
+        {desktop && state.reactions && <ReactionStream socket={socket} anchor />}
+      </span>
+      <GhostButton className={`!px-3 !py-1.5 text-sm ${desktop ? 'sm:ml-auto' : ''}`} title={desktop ? 'Switch to mobile layout' : 'Switch to desktop layout'} onClick={toggleLayout}>{desktop ? '📱 Mobile view' : '🖥 Desktop view'}</GhostButton>
     </>
+  )
+  const toolbar = desktop ? (
+    <div role="toolbar" aria-label="Big screen" className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-slate-300 px-4 py-2 dark:border-slate-700">
+      <Button className="!px-3 !py-1.5 !text-base" onClick={openScreen}>Open big screen ↗</Button>
+      {switches}
+    </div>
+  ) : (
+    <div className="relative">
+      <div role="toolbar" aria-label="Big screen" className="flex gap-2">
+        <Button className="flex-1 !py-2 !text-base" onClick={openScreen}>Open big screen ↗</Button>
+        <GhostButton aria-expanded={menu} aria-controls="screen-menu" aria-label="Screen options" className="!px-4 !py-2 text-xl leading-none" onClick={() => setMenu((m) => !m)}>{menu ? '✕' : '☰'}</GhostButton>
+      </div>
+      {menu && (
+        <div id="screen-menu" className="absolute inset-x-0 top-full z-20 mt-1 flex flex-col gap-1 rounded-2xl border border-slate-300 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+          {switches}
+        </div>
+      )}
+    </div>
   )
 
   const running: ReactNode = active && state.activity && (
         <section className="flex flex-col gap-4 rounded-2xl border border-slate-300 p-4 dark:border-slate-700">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <GhostButton onClick={() => { choose(active); setConfig(structuredClone(state.activity!.config)) }}>＋ New instance…</GhostButton>
-            <button
-              aria-pressed={held}
-              onClick={() => setHeld(!held)}
-              className={`flex-1 rounded-xl border px-4 py-2 font-semibold transition ${held ? 'border-amber-500 bg-amber-500 text-white' : 'border-slate-300 hover:border-amber-500 dark:border-slate-700'}`}
-            >
-              {held ? '❓ Held — tap to reveal' : 'Hold answers'}
-            </button>
-            <button
-              aria-pressed={state.closed}
-              onClick={() => socket?.emit('activity:close', !state.closed)}
-              className={`rounded-xl border px-4 py-2 font-semibold transition ${state.closed ? 'border-red-600 bg-red-600 text-white' : 'border-slate-300 hover:border-red-500 dark:border-slate-700'}`}
-            >
-              {state.closed ? '🔒 Closed — tap to reopen' : 'Close voting'}
-            </button>
+            <Switch checked={held} onChange={setHeld} color="bg-amber-500" label={held ? '❓ Held' : 'Hold answers'} />
+            <Switch checked={state.closed} onChange={(v) => socket?.emit('activity:close', v)} color="bg-red-600" label={state.closed ? '🔒 Closed' : 'Close voting'} />
             <GhostButton onClick={() => { setHeld(false); socket?.emit('activity:reset') }}>↻ Reset votes</GhostButton>
           </div>
           <active.Display config={state.activity.config} view={state.activity.view} users={state.users} big={false} host={(a) => socket?.emit('activity:host', a)} />
@@ -120,7 +117,7 @@ export function Manage({ code }: { code: string }) {
               <p className="text-sm text-slate-500">Recent</p>
               <div className="flex flex-wrap gap-2">
                 {history.map((e) => (
-                  <span key={entryLabel(e)} className="inline-flex max-w-full items-center rounded-full border border-slate-300 dark:border-slate-700">
+                  <span key={entryLabel(e)} className="inline-flex max-w-full items-center rounded-sm border border-slate-300 dark:border-slate-700">
                     <button className="truncate py-1 pl-3 pr-2 text-left hover:text-indigo-600" title={entryLabel(e)} onClick={() => setConfig(e.config ? { ...(config as object), ...structuredClone(e.config) } : { ...(config as object), [field]: e.text })}>{entryLabel(e)}</button>
                     <button aria-label={`Forget “${entryLabel(e)}”`} className="py-1 pl-1 pr-3 text-slate-400 hover:text-red-600" onClick={() => setHistory(removeHistory(picked.type, e))}>×</button>
                   </span>
@@ -144,7 +141,7 @@ export function Manage({ code }: { code: string }) {
                   <li key={p.type}>
                     <button
                       aria-pressed={sel}
-                      className={`flex w-full flex-col items-center px-3 py-1.5 text-center ${sel ? 'bg-indigo-50 dark:bg-slate-800' : 'hover:bg-indigo-50 dark:hover:bg-slate-800'}`}
+                      className={`flex w-full flex-col items-start px-3 py-1.5 text-left ${sel ? 'bg-indigo-50 dark:bg-slate-800' : 'hover:bg-indigo-50 dark:hover:bg-slate-800'}`}
                       onClick={() => choose(p)}
                     >
                       <b className="inline-flex items-center gap-2 font-semibold"><p.icon className="size-5" />{p.name}</b>
@@ -164,27 +161,12 @@ export function Manage({ code }: { code: string }) {
 
   const tools: ReactNode = desktop ? list : picked ? form : list
 
-  const toggle = (
-    <div role="group" aria-label="Layout" className="inline-flex self-end rounded-lg border border-slate-300 p-0.5 text-sm dark:border-slate-700">
-      {(['desktop', 'mobile'] as const).map((l) => (
-        <button
-          key={l}
-          aria-pressed={layout === l}
-          onClick={() => layout !== l && toggleLayout()}
-          className={`rounded-md px-3 py-1 font-medium transition ${layout === l ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-indigo-600'}`}
-        >
-          {l === 'desktop' ? '🖥 Desktop' : '📱 Mobile'}
-        </button>
-      ))}
-    </div>
-  )
-
-  if (!desktop) return <Page>{toggle}{header}{running}{tools}</Page>
+  if (!desktop) return <Page>{toolbar}{header}{running}{tools}</Page>
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col gap-4 p-6">
-      {toggle}
-      <div className="grid flex-1 grid-cols-[22rem_1fr] items-start gap-6 xl:grid-cols-[26rem_1fr]">
+      {toolbar}
+      <div className="grid flex-1 grid-cols-[18rem_1fr] items-start gap-6 xl:grid-cols-[21rem_1fr]">
         <aside className="sticky top-6 flex max-h-[calc(100dvh-5rem)] flex-col gap-5 overflow-y-auto pr-1">{header}{tools}</aside>
         <div className="flex flex-col gap-6">
           {form}

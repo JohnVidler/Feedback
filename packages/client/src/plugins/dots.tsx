@@ -32,7 +32,7 @@ function Display({ config, view, big }: DisplayProps<DotsConfig, DotsView>) {
     <div className="flex w-full flex-col gap-6">
       <h2 data-in className={`font-bold ${big ? 'text-6xl' : 'text-xl'}`}>{config.question}</h2>
       <BarChart labels={config.options} counts={view.counts} big={big} />
-      <p data-in className={`opacity-60 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> dot{view.total === 1 ? '' : 's'} placed</p>
+      <p data-in className={`mt-4 text-center opacity-40 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> dot{view.total === 1 ? '' : 's'} placed</p>
     </div>
   )
 }

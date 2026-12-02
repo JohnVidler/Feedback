@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Notice, Page } from '../components/ui.tsx'
+import { AutoVoter } from '../components/AutoVoter.tsx'
 import { ReactionBar } from '../components/reactions.tsx'
 import { useRoom } from '../net.ts'
 import { pluginByType } from '../plugins/index.ts'
@@ -22,6 +23,7 @@ export function Voter({ code }: { code: string }) {
         <p className="m-auto text-center text-xl text-slate-500">You’re in. Waiting for the presenter…</p>
       )}
       {state.reactions && <ReactionBar onSend={(e) => socket?.emit('reaction:send', e)} />}
+      {import.meta.env.DEV && <AutoVoter />}
     </Page>
   )
 }

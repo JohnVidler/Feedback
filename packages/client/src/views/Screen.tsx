@@ -141,12 +141,12 @@ function JoinCard({ open, code, qr }: { open: boolean; code: string; qr: boolean
   if (!mounted) return null
   return (
     <div ref={veil} className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-[4vmin] backdrop-blur-sm">
-      <div ref={card} className="flex max-h-full max-w-full flex-col items-center gap-[3vmin] rounded-[4vmin] border border-white/10 bg-slate-900 px-[8vmin] py-[6vmin] text-center shadow-2xl shadow-black/60">
+      <div ref={card} className="flex max-h-full max-w-full flex-col items-center gap-[3vmin] rounded-[1.2vmin] border border-white/10 bg-slate-900 px-[8vmin] py-[6vmin] text-center shadow-2xl shadow-black/60">
         <p className="text-[4vmin] text-slate-400">Join at</p>
         <p className="text-[9vmin] font-black leading-none">{joinHost()}</p>
         <p className="text-[4vmin] text-slate-400">with code</p>
         <p className="text-[18vmin] font-black leading-none tracking-widest">{code}</p>
-        {qr && <QrCode text={joinLink(code)} className="size-[28vmin] rounded-[2vmin]" />}
+        {qr && <QrCode text={joinLink(code)} className="size-[28vmin] rounded-[0.8vmin]" />}
       </div>
     </div>
   )

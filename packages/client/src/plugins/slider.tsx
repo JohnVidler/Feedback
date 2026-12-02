@@ -58,10 +58,15 @@ function Display({ config, view, big }: DisplayProps<SliderConfig, SliderView>) 
         ))}
       </div>
       <div className={`flex justify-between font-semibold opacity-70 ${big ? 'text-4xl' : 'text-sm'}`}><span>{config.left}</span><span>{config.right}</span></div>
-      <p data-in className={`text-right font-bold ${big ? 'text-8xl' : 'text-3xl'}`}>
-        {config.summary === 'percent' ? <><Num value={view.mean} />% <span className="font-normal opacity-60">{config.right}</span></> : words(view.values, config.left, config.right)}
-      </p>
-      <p data-in className={`opacity-60 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
+      {config.summary === 'percent' ? (
+        <p data-in className={`flex items-baseline justify-between font-bold ${big ? 'text-8xl' : 'text-3xl'}`}>
+          <span><Num value={100 - view.mean} />%</span>
+          <span><Num value={view.mean} />%</span>
+        </p>
+      ) : (
+        <p data-in className={`text-center font-bold ${big ? 'text-8xl' : 'text-3xl'}`}>{words(view.values, config.left, config.right)}</p>
+      )}
+      <p data-in className={`mt-4 text-center opacity-40 ${big ? 'text-3xl' : 'text-sm'}`}><Num value={view.total} /> vote{view.total === 1 ? '' : 's'}</p>
     </div>
   )
 }

@@ -51,8 +51,8 @@ function Top10({ words, big = false }: { words: WordCloudView['words']; big?: bo
         <li key={word} className={`flex items-center ${big ? 'gap-6 text-4xl' : 'gap-3 text-sm'}`}>
           <span className={`${big ? 'w-12' : 'w-5'} text-right tabular-nums opacity-50`}>{i + 1}</span>
           <span className={`${big ? 'w-72' : 'w-28'} truncate font-semibold`} title={word}>{word}</span>
-          <div className={`${big ? 'h-10' : 'h-5'} flex-1 overflow-hidden rounded-full bg-slate-500/20`}>
-            <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${(count / max) * 100}%`, background: COLORS[hash(word) % COLORS.length] }} />
+          <div className={`${big ? 'h-10' : 'h-5'} flex-1 overflow-hidden rounded-sm bg-slate-500/20`}>
+            <div className="h-full rounded-sm transition-[width] duration-700 ease-out" style={{ width: `${(count / max) * 100}%`, background: COLORS[hash(word) % COLORS.length] }} />
           </div>
           <span className={`${big ? 'w-20' : 'w-8'} text-right tabular-nums opacity-70`}>{count}</span>
         </li>
